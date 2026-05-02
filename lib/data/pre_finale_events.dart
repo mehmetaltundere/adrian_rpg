@@ -1,180 +1,334 @@
 import '../models/choice.dart';
 import '../models/event.dart';
-import '../models/game_flags.dart';
 
-// Pre-finale olay havuzu (yaş 7-20)
-// GameManager bunları alır, yaş 20 finali hariç yaşlarını karıştırır.
+// Her seçim net bir lord yoluna işaret eder (7 lord × 14 stat, ceviklik/merhamet yok)
+// Lord → stat eşleşmesi:
+//   Musakkaan       → guc, vahset
+//   Kızıl Şafak     → liderlik, sadakat
+//   Osmaniye        → dayaniklilik, onur
+//   Ahmet           → politik, ikna, kurnazlik
+//   Deli Mehmet     → yigitlik, kaos
+//   Yiğit Kral      → liderlik, zalimlik
+//   Kankusturan     → acimasizlik, hirs
+
 List<GameEvent> buildPreFinaleEvents() => [
 
   GameEvent(
-    id: 'pre_ilk_kivircim',
+    id: 'pre_tahta_kilic',
     triggerAge: 7, baseAge: 7,
-    title: 'Çamurdaki İlk Kıvılcım',
+    title: 'Tahta Kılıçlar ve Gerçek Çamur',
     questionVariations: [
-      'Güneş batıya kaçarken dar sokak çamurla bulanıktı. {dost} ile birlikte tahta kılıçlarınızı savuruyordunuz. Derken {hayta} gözüktü. Lordun oğlu. Sinsi bir sırıtışla {dost}\'un tahta kılıcını çekip aldı ve onu çamura devirdi.\n\n"Bir şey söyleyecek misin?" der gibi bakıyor.',
-      'Pazar meydanı çocuklarla doluydu. {dost}, haftalar önce kıl parçalarından yaptığı mızrağı elinde tutuyordu. {hayta} tam ortadan geldi. Mızrağı kapıp yere fırlattı ve üstüne bastı.\n\n{hayta} seninle göz göze geldi ve bekledi.',
+      'Yaz sıcağının yeryüzünü kavurduğu o günlerden biriydi. Köyün dar, tozlu sokaklarında güneş ışığı altın bir örtü gibi seriliyordu.\n\nSen ve {dost}, ellerinizdeki tahta kılıçlarla kıyasıya bir düello yapıyordunuz. Her vuruş bir zafer çığlığı, her savuşturma bir kahkaha...\n\nDerken o belirdi. Lordun şımarık yeğeni {hayta}. Sinsi sırıtışını her zaman tanırdın. Hiç konuşmadan {dost}\'un tahta kılıcını kaptı ve onu tekmeleyerek çamura itti.\n\nÇevredeki çocuklar sustu. Rüzgar bile durmuş gibiydi. {hayta} gözlerini sana dikmiş, ne yapacağını bekliyordu.',
+      'Akşamüstü güneşi köyün üzerine turuncu bir gölge düşürürken, sen ve {dost} her zamanki gibi sokak düellosundaydınız. Tahta kılıçlarınız birbirine çarptıkça toz bulutları yükseliyordu.\n\nAma o an {hayta} köşeden çıkıverdi. Lordun yeğeni, her zamanki o küçümseyici bakışıyla. Bir hamleyle {dost}\'un kılıcını kaptı ve onu yere devirdi.\n\nSessizlik çöktü. Herkes sana bakıyordu.',
     ],
     choices: [
-      Choice(textVariations: ['Öfke gözlerini bulanıklaştırdı. Düşünmeden fırladın ve {hayta}\'ya yumruğunu indirdin.', 'Küçük yumrukların sıkıldı. Bir adım öne çıkıp saldırdın.'], statEffects: {'guc': 1, 'yigitlik': 1}, statLabel: 'Güç +1 · Yiğitlik +1'),
-      Choice(textVariations: ['Soğukkanlı kaldın. Yerden taşı aldın, fırlattın ve arka sokaklara daldın.', 'El çabukluğu. Taşı aldın, attın ve sisin içinde kayboldun.'], statEffects: {'ceviklik': 1, 'kurnazlik': 1}, statLabel: 'Çeviklik +1 · Kurnazlık +1'),
-      Choice(textVariations: ['{dost}\'u yerden kaldırdın. Başını eğdin ve oradan uzaklaştın.', 'Bu savaşı kazanamazsın. {dost}\'un kolundan tutup sessizce çekildin.'], statEffects: {'dayaniklilik': 1, 'politik': 1}, statLabel: 'Dayanıklılık +1 · Politik +1'),
+      Choice(
+        textVariations: ['Hiç düşünmeden yumruğunu sıktın ve üzerine atladın. Yumruklar konuşur!'],
+        statEffects: {'guc': 2, 'vahset': 1},
+        statLabel: 'Güç +2 · Vahşet +1',
+        outcomeText: 'Yumruğun {hayta}\'nın çenesine çarptığında, çevredeki çocuklar şok olmuş gözlerle izledi. {hayta} yere serildi, tahta kılıç elinden fırladı.\n\n{dost} çamurdan doğrulurken gözlerinde minnettarlık vardı. O günden sonra köyde kimse sana bulaşmaya cesaret edemedi.\n\nAma {hayta}\'nın gözlerindeki kin... o asla sönmeyecekti.',
+      ),
+      Choice(
+        textVariations: ['Zekice bir manevrayla arkasına dolandın, çelme takıp onu kendi çamuruna düşürdün.'],
+        statEffects: {'kurnazlik': 2, 'ikna': 1},
+        statLabel: 'Kurnazlık +2 · İkna +1',
+        outcomeText: '{hayta} ne olduğunu anlamadan yüzüstü çamura yapıştı. Etraf kahkahadan çınlarken, o utancından kıpkırmızı oldu.\n\nDövüş bile etmedin. Zekice bir hamleyle onu rezil ettin. {dost} "Senin gibi bir dost bulunmaz!" dedi.\n\n{hayta} kalktığında seni kimseye şikayet edemedi. Çünkü herkes gülüyordu.',
+      ),
+      Choice(
+        textVariations: ['Kavgaya girmek yerine çevredekileri örgütleyip {hayta}\'yı topluluk önünde mahcup ettin.'],
+        statEffects: {'liderlik': 2, 'sadakat': 1},
+        statLabel: 'Liderlik +2 · Sadakat +1',
+        outcomeText: '"Hepimiz gördük ne yaptığını!" diye bağırdın. Çevredeki çocuklar birer birer yanına geldi. {hayta} bir anda kendini yalnız buldu.\n\nKalabalık onu yuhalayınca, lordun yeğeni olmasına rağmen utancından kaçtı. {dost} sana minnettar gözlerle baktı.\n\nO gün herkes anladı — sen sadece dövüşen değil, birleştiren birisin.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_aclik',
+    id: 'pre_hazine_avi',
     triggerAge: 9, baseAge: 9,
-    title: 'Açlık Sınavı',
+    title: 'Çalıntı Harita ve Eski Orman',
     questionVariations: [
-      'Kış bu yıl erken geldi. Fırıncı {tacir} bugün taze somun çıkardı. Sıcak, mis kokulu, altın sarısı. Tam o anda içeri girdi {tacir}, çırağına bağırmaya başladı. Tezgah boş kaldı.\n\nKimse görmüyordu. Şimdi.',
-      'Pazar günüydü. Tezgah sahibi birinin kavgasını ayırmaya gitti. Karnın üç gündür tam dolmamıştı.\n\nBakan yoktu. Ya şimdi?',
+      'Güneş tepedeyken {dost} nefes nefese yanına geldi. Elindeki sararmış kağıdı açtığında gözlerin parladı — kasabanın yaşlı {tacir}\'den aşırdığı eski bir hazine haritasıydı.\n\nHarita, ormanın derinliklerindeki unutulmuş bir mahzeni işaret ediyordu. Efsaneye göre orada eski bir lordun gömülü altınları vardı.\n\nAma orman... Orman tehlikeliydi. Kurtlar, uçurumlar, karanlık geçitler. Yetişkinler bile girmekten çekinirdi.\n\n"Ne yapacağız?" diye sordu {dost}, gözleri heyecanla parlayarak.',
+      'Bir öğle vakti {dost} heyecanla koşarak geldi. Avucunda katlanmış, yırtık pırtık bir harita vardı. {tacir}\'in dükkânından çalmıştı.\n\nHarita, Karanlık Orman\'ın derinliklerindeki bir mahzene işaret ediyordu. "Altınlar orada" dedi {dost} fısıltıyla.\n\nOrman hakkında herkes aynı şeyi söylerdi: Giren çıkamaz. Ama macera kanınızda kaynar.',
     ],
     choices: [
-      Choice(textVariations: ['Tezgahı devirdin; ortalık karışınca ekmekleri kapıp koştun.', 'Hız ve güç. Tezgaha vurdun, düşenleri topladın.'], statEffects: {'guc': 1, 'vahset': 1}, statLabel: 'Güç +1 · Vahşet +1'),
-      Choice(textVariations: ['Paltonun altına sıkıştırdın. El çabukluğu, göz çabukluğu.', 'Sanki geçiyormuş gibi yaptın. Parmakların ekmeke değdi.'], statEffects: {'kurnazlik': 2}, statLabel: 'Kurnazlık +2'),
-      Choice(textVariations: ['Elini uzatmak istedin ama içinde bir şey duraksattı. Odun kırmayı teklif ettin.', 'Çalmak aklından geçmedi. Gidip iş karşılığı yiyecek istedin.'], statEffects: {'dayaniklilik': 2, 'onur': 1}, statLabel: 'Dayanıklılık +2 · Onur +1'),
+      Choice(
+        textVariations: ['"Hadi gidelim!" diyerek en öne geçtin. Karanlık mağaralara ilk giren sen oldun.'],
+        statEffects: {'yigitlik': 2, 'kaos': 1},
+        statLabel: 'Yiğitlik +2 · Kaos +1',
+        outcomeText: 'Ormanın derinliklerinde, yosun kaplı kayaların arasında mahzeni buldun. İçeride çürümüş sandıklar, paslanmış kılıçlar ve bir avuç eski gümüş sikke vardı.\n\nBüyük hazine değildi. Ama karanlığa ilk adımı atan sen oldun. {dost} arkandan gelirken eli titriyordu.\n\nO gece köye döndüğünde, gözlerinde bir ateş vardı. Artık karanlıktan korkmuyordun.',
+      ),
+      Choice(
+        textVariations: ['Ekibe görev dağılımı yaptın, ormanda düzenli bir keşif ekibi kurdun.'],
+        statEffects: {'sadakat': 2, 'liderlik': 1},
+        statLabel: 'Sadakat +2 · Liderlik +1',
+        outcomeText: 'İşi organize ettin. Bir çocuk gözcü, biri yol işaretçisi, sen de öncü. {dost} haritayı okudu, sen yönlendirdin.\n\nMahzeni güvenle buldunuz. İçindeki sikkeleri eşit paylaştırdın. Kimse yaralanmadı, kimse kaybolmadı.\n\nÇocuklar sana "Komutan" demeye başladı o günden sonra.',
+      ),
+      Choice(
+        textVariations: ['Haritayı yırttın. Geceleri tek başına gidip hazineyi kendine saklamayı planladın.'],
+        statEffects: {'hirs': 2, 'acimasizlik': 1},
+        statLabel: 'Hırs +2 · Acımasızlık +1',
+        outcomeText: '{dost}\'un yüzü düştü ama umursamadın. Gece herkes uyurken tek başına ormana daldın.\n\nMahzeni buldun. İçinde az da olsa gümüş sikke vardı. Hepsini cebine attın.\n\nErtesi gün {dost} üzgün gözlerle sordu: "Harita nerede?" Omuz silktin. O gün bir arkadaşlık çatladı. Ama cebin doluydu.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_dogal',
+    id: 'pre_kirik_cam',
     triggerAge: 11, baseAge: 11,
-    title: 'Vahşi Doğanın Sınavı',
+    title: 'Kırılan Vitrin',
     questionVariations: [
-      'Orman sakin olduğunda daha tehlikeli hissettiriyor. Odun toplarken duyuldu; genç bir kurt, avcı kapanına sıkışmış. Gözleri seni bulduğunda bekledi; ne kaçmak ne saldırmak için, sadece bekledi.\n\nKarar senindi.',
-      'Tepeden inerken kaya yarığından bir hışırtı duyuldu. Yaralı bir doğan. Kanadı kırılmış, gözleri yarı kapalı. Onu bırakırsan bugün ölürdü.',
+      'Yağmurlu bir ikindi vakti. Meydanda arkadaşlarınla taş atıştırma oyunu oynuyordunuz. Islak taşlar elden kaydı, attığın taş havada süzülüp {tacir}\'in dükkânının vitrinini tuzla buz etti.\n\nCam kırılma sesi meydanda yankılandı. Bir an herkes dondu.\n\n{tacir} elinde kalın bir sopayla dışarı fırladı. Kıpkırmızı suratında öfke okunuyordu. Kimin yaptığını görmemişti ama hepiniz oradaydınız.\n\n"KİM YAPTI BUNU?!" diye gürledi.',
+      'Islak bir öğleden sonra, meydanda taş atma yarışı yapıyordunuz. Hedefin ötesine geçen taş, {tacir}\'in dükkânına ulaştı. Cam paramparça oldu.\n\nDükkanın kapısı hışımla açıldı. {tacir} elinde sopayla çıktığında, yüzündeki ifade hiç iyi şeyler vaat etmiyordu.',
     ],
     choices: [
-      Choice(textVariations: ['Pratik düşündün: hayvan zaten mahvolmuş. Baltayı kaldırdın, bitirdin, postu aldın.', 'Merhamet bu; değil mi? Acısına son verdin.'], statEffects: {'guc': 1, 'vahset': 1}, statLabel: 'Güç +1 · Vahşet +1'),
-      Choice(textVariations: ['Yavaşça kapanı açtın. Yarasını sardın. Ormana bıraktın.', 'Parmakların kanla karıştı ama kapanı söktün.'], statEffects: {'ikna': 1, 'merhamet': 2}, statLabel: 'Merhamet +2 · İkna +1'),
-      Choice(textVariations: ['Doğanın kanunu bu. Sen karışmamalısın.', 'Elini uzatmadın. İçinde bir şey sızladı ama geçti.'], statEffects: {'dayaniklilik': 2}, statLabel: 'Dayanıklılık +2'),
+      Choice(
+        textVariations: ['Öne çıktın ve "Ben yaptım" dedin. Günlerce dükkanı bedava temizleyip hatanı telafi ettin.'],
+        statEffects: {'dayaniklilik': 2, 'onur': 1},
+        statLabel: 'Dayanıklılık +2 · Onur +1',
+        outcomeText: '{tacir} bir an şaşırdı. Böyle küçük bir çocuktan bu cesareti beklemiyordu.\n\nÜç gün boyunca dükkânı temizledin, rafları yerleştirdin, müşterilere yardım ettin. {tacir} ilk gün sert davrandı, ikinci gün yumuşadı, üçüncü gün sırtına vurarak "Helal olsun sana evlat" dedi.\n\nO günden sonra {tacir} seni gördüğünde gülümserdi.',
+      ),
+      Choice(
+        textVariations: ['Olayı öyle anlattın ki {tacir}, vitrinin zaten çürük olduğuna ikna oldu.'],
+        statEffects: {'politik': 2, 'ikna': 1},
+        statLabel: 'Politik +2 · İkna +1',
+        reqStats: {'kurnazlik': 1},
+        outcomeText: '"Amca, o cam çoktan çatlamıştı! Rüzgardan bile kırılırdı!" dedin. {tacir} bir an düşündü. Ardından diğer çocuklara döndü, onlar da başlarını salladı.\n\n{tacir} homurdanarak içeri girdi. Sen sırıtarak uzaklaştın.\n\nKimse ceza almadı. Ama sen bir şey öğrendin: Doğru kelimeler, doğru anda söylenirse her kapıyı açar.',
+      ),
+      Choice(
+        textVariations: ['Suçu gülerek {hayta}\'nın üstüne attın. Sonucu umursamadın, kaos zaten güzeldi.'],
+        statEffects: {'kaos': 2, 'yigitlik': 1},
+        statLabel: 'Kaos +2 · Yiğitlik +1',
+        outcomeText: '"O yaptı!" dedin, parmağınla {hayta}\'yı işaret ederek. {hayta}\'nın suratı bembeyaz oldu.\n\n{tacir} {hayta}\'nın yakasına yapıştı. Sen uzaklaşırken kahkaha atıyordun. Arkanda bıraktığın kaos, içinde garip bir haz uyandırıyordu.\n\nAdalet mi? Kimin umurunda. Hayat bir oyundu ve sen kuralları kendin yazıyordun.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_servet',
+    id: 'pre_sokak_kopegi',
     triggerAge: 13, baseAge: 13,
-    title: 'Yabancı Servet',
+    title: 'Yaralı Hayvan',
     questionVariations: [
-      'Zengin bir {tacir} önden yürüyor, hizmetçileri arkadan sürüklüyordu. Tam senin yanından geçerken duyuldu: takır. Ağır bir altın kese çamura düştü. {tacir} fark etmemişti.\n\nKimse bakmıyordu.',
-      'Gece geç vakitti. Sarhoş bir soylu atından geçiyordu. Sallanıyordu. Mızrak boyunca uzanan kılıf açılmış, içindeki yüzük yere düşmüştü: büyük, ağır, altın.\n\nBir anda şehir sessizdi.',
+      'Soğuk bir kış sabahı. Sokaklar buz tutmuş, nefesler buhar oluyordu. Arka sokaklardan acı bir ciyaklama yükseldi. Koşarak gittiğinde gördüğün manzara yüreğini burktu.\n\nBir sokak köpeği kasap tarafından sıkıştırılmış, fena halde dövülmüştü. Hayvan kanlar içinde, bacağı kırık, duvara sıkışmış titriyordu.\n\nKasap, gözleri kan çanağı, elindeki sopayla havaya savuruyordu: "O benim etimi çaldı! İşini bitireceğim!"\n\nKöpeğin gözleri sana kilitlendi. O bakışta yalvarış vardı.',
+      'Kış ortasında arka sokaktan gelen çığlık seni durdurdu. Kasap, yaralı bir sokak köpeğini köşeye sıkıştırmış, sopayla dövüyordu.\n\n"Hırsız hayvan!" diye bağırıyordu. Köpek kanlar içinde inliyordu. Sana baktı.',
     ],
     choices: [
-      Choice(textVariations: ['Koştun, yakaladın, sahibine uzattın. Onur böyle korunur.', '"Düşürdünüz!" diye seslenerek uzandın ve geri verdin.'], statEffects: {'onur': 2, 'politik': 1}, statLabel: 'Onur +2 · Politik +1', prestigeEffect: 2),
-      Choice(textVariations: ['Keseyi açtın. Birkaç altın çıkardın, kalanı kapattın ve geri verdin.', '"Yeterince zenginler zaten." Biraz aldın, gerisi sahibine.'], statEffects: {'kurnazlik': 1, 'ikna': 1}, statLabel: 'Kurnazlık +1 · İkna +1'),
-      Choice(textVariations: ['Cebine koydun. Yürüdün. Arkana bakmadın.', '"Bu benim şansım." Keseyi sıkıştırdın ve sessizce uzaklaştın.'], statEffects: {'hirs': 2}, statLabel: 'Hırs +2'),
+      Choice(
+        textVariations: ['Kasabın üzerine yürüyüp baltasını elinden çekip aldın.'],
+        statEffects: {'guc': 2, 'zalimlik': 1},
+        statLabel: 'Güç +2 · Zalimlik +1',
+        reqStats: {'guc': 2},
+        outcomeText: 'Kasap seni görünce şaşırdı. Bu kadar küçük bir çocuktan bu kadar güç beklemiyordu. Baltayı elinden çektiğinde kolundan tutup seni itmek istedi ama sarsılmadın.\n\n"Bir daha bu hayvana dokunursan, sırada sen varsın" dedin. Gözlerindeki kararlılık onu dondurdu.\n\nKöpek topallayarak arkana sığındı. O gün bir can kurtardın, ama bunu merhametle değil güçle yaptın.',
+      ),
+      Choice(
+        textVariations: ['Kasabın dikkatini dağıttın, o konuşurken köpeği gizlice kaçırdın.'],
+        statEffects: {'kurnazlik': 2, 'politik': 1},
+        statLabel: 'Kurnazlık +2 · Politik +1',
+        outcomeText: '"Amca! Dükkanına biri girdi!" diye bağırdın. Kasap telaşla arkasını döndüğünde, köpeği kucaklayıp arka sokaktan kaçtın.\n\nKöpeği köyün dışındaki ahıra sakladın. Yarasını sardın, yemek getirdin. O gün küçük bir hile, bir canı kurtardı.\n\nKasap hiçbir zaman ne olduğunu anlamadı.',
+      ),
+      Choice(
+        textVariations: ['Köy muhtarını bulup meseleyi resmi yoldan çözdün.'],
+        statEffects: {'sadakat': 2, 'liderlik': 1},
+        statLabel: 'Sadakat +2 · Liderlik +1',
+        reqStats: {'liderlik': 1},
+        outcomeText: 'Muhtarı buldun ve onu olay yerine getirdin. Muhtar kasabı azarladı: "Bir hayvanı bu kadar dövmek insanlık mı?"\n\nKöylüler toplanıp kasabı kınadı. Köpek bakıma alındı.\n\nSen adaleti kendi ellerin yerine toplulukla sağladın. İnsanlar seni dinliyordu.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_silah',
+    id: 'pre_ilk_yemin',
     triggerAge: 15, baseAge: 15,
-    title: 'Silahın Yemini',
+    title: 'Geleceğin Gölgesi',
     questionVariations: [
-      'Yıllardır biriktirdin. Demircinin körüğü alev alev yanıyordu. "Neye ihtiyacın var?" dedi adam. Bugün kaderine ismini verecek silahı seçecektin.',
-      'Kasaba turnuvasında üçüncü olmuştun. Komutan seni kenara çekti: "Kışlanın silah deposundan bir silah seç, senin olsun." Depo kapısı açıldığında gözlerin kamaştı.',
+      'On beşinci kış geçti. Artık çocuk değilsin. Kollarında ilk kaslar beliriyor, sesin kalınlaşmaya başladı.\n\nKasabanın milis kuvvetlerine katılma yaşın geldi. Talim alanında {komutan} elinde üç farklı sembolik nişan tutuyor. Her biri farklı bir yolun kapısı.\n\n"Hangisini seçeceksin evlat?" diye sordu, gözleri senin üzerinde. "Bu seçim hayatını belirleyecek."',
+      'Talim alanında {komutan} seni bekliyordu. Masanın üzerinde üç nişan dizilmişti. Ayı, Yılan ve Kurt.\n\n"Her biri bir yoldur" dedi. "Ayı dayanır, Yılan ikna eder, Kurt yırtar. Hangisi sensin?"',
     ],
     choices: [
-      Choice(textVariations: ['Çift elli kılıç ya da savaş baltası. Ağır, yıkıcı, dürüst.', 'En büyük, en ağır silah. Güçle ezersin.'], statEffects: {'guc': 2, 'yigitlik': 1}, statLabel: 'Güç +2 · Yiğitlik +1'),
-      Choice(textVariations: ['Hançer. Karanlıkta bile parlamamalı.', 'Kısa, tırtıklı, gizli. Gece silahı. Senin silahın.'], statEffects: {'ceviklik': 2, 'kurnazlik': 1}, statLabel: 'Çeviklik +2 · Kurnazlık +1'),
-      Choice(textVariations: ['Porsuk ağacı yayı. Düşman seni görmeden sen onu görürsün.', 'Gergin kirişi, esnek sapı. Uzak hedef, kesin ölüm.'], statEffects: {'ceviklik': 1, 'yigitlik': 2}, statLabel: 'Çeviklik +1 · Yiğitlik +2'),
+      Choice(
+        textVariations: ['Ayı Nişanı: Sarsılmaz, dayanıklı ve güçlü bir savaşçının yolu.'],
+        statEffects: {'dayaniklilik': 2, 'guc': 1},
+        statLabel: 'Dayanıklılık +2 · Güç +1',
+        outcomeText: 'Ayı nişanını göğsüne taktığında {komutan} başını salladı. "Dağ gibi ol evlat. Rüzgar eser, fırtına kopar ama dağ yerinde durur."\n\nO günden sonra antrenmanların sertleşti. Ağır taşlar taşıdın, soğuk suya daldın, uykusuz nöbet tuttun.\n\nAma hiçbiri seni kıramadı.',
+      ),
+      Choice(
+        textVariations: ['Yılan Nişanı: Diplomasi ve ikna ile her kapıyı açarsın.'],
+        statEffects: {'ikna': 2, 'politik': 1},
+        statLabel: 'İkna +2 · Politik +1',
+        outcomeText: 'Yılan nişanını aldığında {komutan} gülümsedi. "Kılıç her kapıyı kırar. Ama anahtar sadece doğru kapıyı açar."\n\nMüzakere dersleri, retorik, beden dili... Savaşçılar kılıç kuşanırken sen kelime kuşandın.\n\nÇünkü doğru kelime, bin kılıçtan keskindir.',
+      ),
+      Choice(
+        textVariations: ['Kurt Nişanı: Hırs ve yırtıcılığın yolu. Ne gerekiyorsa onu yapacaksın.'],
+        statEffects: {'hirs': 2, 'acimasizlik': 1},
+        statLabel: 'Hırs +2 · Acımasızlık +1',
+        outcomeText: 'Kurt nişanını kaptığında {komutan}\'ın yüzünde endişeli bir gölge belirdi. "Kurt güçlüdür ama yalnızdır. Yalnızlık seni yiyebilir evlat."\n\nUmursamadın. Gece antrenmanlarına başladın. Acı çektin, kanattın, ama her seferinde daha güçlü kalktın.\n\nKurt yalnız avlanır. Ama avını asla kaçırmaz.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_kavga',
-    triggerAge: 16, baseAge: 16,
-    title: 'Handa Çıkan Kavga',
-    questionVariations: [
-      'Gece hanı dumanlıydı. Garson kız yeni bir sürahi getirdi. Askerlerden biri kolunu tuttu, bırakmadı. Hancı köşede kaskatı kesildi.\n\nKimse müdahale etmiyordu.',
-      'Pazar günü kalabalığında bir dul kadın kumaş satmaya çalışıyordu. {tacir} tartışmaya başladı. Kadın ağlamak üzereydi. Etraf bakıyordu ama yürüyüp geçiyordu.',
-    ],
-    choices: [
-      Choice(textVariations: ['Duraksama olmadı; kalktın, bağırdın ve kavgaya girdin.', 'Masayı ittirdin, araya girdin.'], statEffects: {'yigitlik': 2, 'guc': 1}, statLabel: 'Yiğitlik +2 · Güç +1', prestigeEffect: 1),
-      Choice(textVariations: ['Soğukkanlı kaldın. Adamlara birer içki ısmarlayıp konuşarak dışarı çıkardın.', '"Hadi dışarıya bakalım, dostum." Kelimelerle yönlendirdin.'], statEffects: {'politik': 1, 'ikna': 2}, statLabel: 'Politik +1 · İkna +2'),
-      Choice(textVariations: ['Sen kavgaya girmedin. Ama adamların masada unuttukları parayı cebine attın.', 'Kargaşadan faydalandın; parayı aldın ve seyirci gibi oturman devam etti.'], statEffects: {'kurnazlik': 2}, statLabel: 'Kurnazlık +2'),
-    ],
-  ),
-
-  GameEvent(
-    id: 'pre_sadakat',
+    id: 'pre_buyuk_saka',
     triggerAge: 17, baseAge: 17,
-    title: 'Sadakat Sınavı',
+    title: 'Kontrolden Çıkan Gece',
     questionVariations: [
-      'Kışla yatakhanesi sessizdi. {dost} gecenin üçünde {komutan}\'ın odasına girdi. Sabah {komutan} herkesi dizdi. "Kim aldı?" {dost} hiç kıpırdamıyordu. Sen biliyordun.',
-      '{dost} rakip kışladan bir ulakla konuşurken gördün onu. Gizli bilgi alışverişiydi bu. Sonra {komutan} topladı herkesi. "Bilgi sızıyor." {dost} gözlerinizi arıyor, yardım istiyordu.',
+      'Bahar festivalinin son gecesi. Şarap dolu fıçılar meydanda, ateşler gökyüzünü aydınlatıyor. Gençlik kanınız kaynarken büyük bir iddiaya girdiniz: Lordun heykelinin yüzünü kırmızıya boyayacaksınız.\n\nGece yarısı, ay ışığında heykelin başına tırmandın. Kırmızı boyayı sürerken bir fısıltı duydun. Sonra meşaleler belirdi. Muhafızlar!\n\n"DURUN! KİMSİNİZ?!" Üç muhafız hızla yaklaşıyordu.',
+      'Festival gecesi sarhoş cesaretinle lordun heykelini boyamaya karar verdiniz. Tam boyayı sürerken muhafızların meşaleleri sokağın köşesinde belirdi.\n\nKaçacak zamanınız az. Ne yapacaksın?',
     ],
     choices: [
-      Choice(textVariations: ['Öne çıktın: "Ben yaptım komutanım." Arkadaşını korudin.', '"Hata bendeydi." Suçu üstlendin.'], statEffects: {'sadakat': 2, 'dayaniklilik': 1}, statLabel: 'Sadakat +2 · Dayanıklılık +1'),
-      Choice(textVariations: ['Yere baktın. Gözlerini kaldırmadın. Konuşmadın.', 'Susmak da bir cevaptır. İsmin çıkmadı.'], statEffects: {'dayaniklilik': 2}, statLabel: 'Dayanıklılık +2'),
-      Choice(textVariations: ['Parmağını uzattın. Kurallar var, suç var, ceza olmalı.', '{dost}\'u işaret ettin. Sert, net.'], statEffects: {'liderlik': 1, 'zalimlik': 1}, statLabel: 'Liderlik +1 · Zalimlik +1'),
+      Choice(
+        textVariations: ['Muhafızların üzerine doğrudan koşup onları geçerek şanlı bir şekilde kaçtın.'],
+        statEffects: {'yigitlik': 2, 'vahset': 1},
+        statLabel: 'Yiğitlik +2 · Vahşet +1',
+        reqStats: {'yigitlik': 2},
+        outcomeText: 'Muhafızlar seni görünce şaşırdı. Kaçmak yerine onlara doğru koştun! İlkinin yanından geçerken omuzladın, ikincinin arasından süzüldün.\n\nArkanda bağırışlar yükselirken sen çoktan karanlığa karışmıştın. {dost} seni köşede bekliyordu, gözleri kocaman açılmış.\n\n"Sen deli misin?!" dedi. Güldün. "Belki de."',
+      ),
+      Choice(
+        textVariations: ['"Bu eylem kasaba meclisini protesto etmek içindi!" diyerek ateşli bir nutuk çektin.'],
+        statEffects: {'politik': 2, 'ikna': 1},
+        statLabel: 'Politik +2 · İkna +1',
+        reqStats: {'ikna': 2},
+        outcomeText: 'Muhafızlar seni yakaladığında panik yerine duruş seriledin. "Bu heykel halkı temsil etmiyor! Bu kırmızı boya, halkın kanını simgeliyor!"\n\nMuhafızlar birbirlerine baktı. Ertesi gün kasaba meclisinde konu tartışıldı. Sen ceza almadın.\n\nÜstelik birçok genç senin sözlerini tekrar ediyordu.',
+      ),
+      Choice(
+        textVariations: ['Arkadaşlarını öne sürdün. Sen karanlığa karışırken onları olta olarak kullandın.'],
+        statEffects: {'zalimlik': 2, 'kurnazlik': 1},
+        statLabel: 'Zalimlik +2 · Kurnazlık +1',
+        outcomeText: '"Koşun!" diye bağırdın. Arkadaşların panikle kaçarken muhafızların dikkatini çekti. Sen sessizce ters yöne yürüdün.\n\nErtesi gün arkadaşların ceza alırken sen evinde oturuyordun. {dost} sana kızgın gözlerle baktı ama kanıtlayacak bir şey yoktu.\n\nBir arkadaşlık daha çatladı. Ama sen güvendeydin.',
+      ),
     ],
   ),
 
   GameEvent(
-    id: 'pre_ilk_kan',
-    triggerAge: 18, baseAge: 18,
-    title: 'İlk Kan ve Pusu',
-    questionVariations: [
-      'Kanyon dar ve derindi. Birliğin sessizce ilerliyordu. Sonra ok geldi. {komutan} yere düştü. Yukarıdan bağırtı. Düşman iniyor. Askerler birbirine bakıyordu.\n\nKim komuta verecek?',
-      'Gece kampı kurulmuştu. Baskın. {komutan} çadırında yaralanmıştı. Karanlık ve kaos. Hiç kimse nereye saldıracağını bilmiyordu.\n\nBir lider olmadan bu gece biter.',
-    ],
-    choices: [
-      Choice(textVariations: ['"Kalkan duvarı! Etrafımı kapatın!" Sesi çıkan sendin.', 'Kükredın. "Toplan! Sıra sıra!" Herkes seni duydu.'], statEffects: {'liderlik': 2, 'yigitlik': 2}, statLabel: 'Liderlik +2 · Yiğitlik +2', prestigeEffect: 3),
-      Choice(textVariations: ['Kargaşayı kullandın. Gölgelere daldın ve düşmanı arkadan vurdun.', 'Ön değil, yan. Hızlı, sessiz, gizli.'], statEffects: {'liderlik': 1, 'ceviklik': 2}, statLabel: 'Liderlik +1 · Çeviklik +2'),
-      Choice(textVariations: ['Savaş kaybedilmişti. Zırhını bıraktın, ormana daldın.', 'Koştun. Arkana bakmadan. İçinde bir şey kırıldı ama koştun.'], statEffects: {'dayaniklilik': 2, 'onur': -2}, statLabel: 'Dayanıklılık +2 · Onur −2', prestigeEffect: -3),
-    ],
-  ),
-
-  GameEvent(
-    id: 'pre_casus',
-    triggerAge: 18, baseAge: 18,
-    title: 'Düşmüş Casus',
-    questionVariations: [
-      'Muharebe sonrasında orman sessizdi. Yaralıları toplarken bir inilti duyuldu. Düşman üniformalı biri yatıyordu. "Öldürme beni. Sana planları anlatırım; üs yerlerini, komuta zincirini, her şeyi."\n\n"Sadece yaşamak istiyorum."',
-      'Nehir kıyısında bir figür gördün; elleri havada. Düşman ulağıydı. "Esir almak istersen al. Ama paketlerin içeriğini anlatırsam, beni serbest bırakır mısın?"',
-    ],
-    choices: [
-      Choice(textVariations: ['Planları dinledin. Sonra işini soğukkanlılıkla bitirdin.', 'Konuşturttun. Öğrendin. Ve gözlerinin içine bakarak bitirdin.'], statEffects: {'zalimlik': 2, 'sadakat': 1}, statLabel: 'Zalimlik +2 · Sadakat +1'),
-      Choice(textVariations: ['Planları dinledin. Sözünü tutup kaçmasına izin verdin.', 'Anlaşma yaptın ve dürüstçe yerine getirdin.'], statEffects: {'onur': 2, 'merhamet': 1}, statLabel: 'Onur +2 · Merhamet +1'),
-      Choice(textVariations: ['Planları dinlemeden bağladın ve {komutan}\'a teslim ettin.', 'Canlı casus daha kıymetli. Bağla, teslim et.'], statEffects: {'liderlik': 2}, statLabel: 'Liderlik +2', prestigeEffect: 2),
-    ],
-  ),
-
-  GameEvent(
-    id: 'pre_ganimeт',
+    id: 'pre_son_test',
     triggerAge: 19, baseAge: 19,
-    title: 'Ganimet ve Vicdan',
+    title: 'Turnuva Öncesi İhanet',
     questionVariations: [
-      'Köy üç saatte alınmıştı. Bodrum kata baktın. Yaşlı bir adam köşeye sığınmış, ağzına kadar dolu gümüş sandık yanında. "Lütfen," dedi. Başka bir şey söylemedi.',
-      'Ahırın dibinde iki çocuk samanın altına saklanmıştı. Küçük olanı şişkin bir bezden torba tutuyordu; altın sesleri çıkarıyordu. "Babamızın," dedi büyük olan.',
+      'Gelecek ay Başkentte Büyük Turnuva var. Kıtanın en yetenekli genç savaşçıları orada boy gösterecek. Yıllarca bunun için çalıştın.\n\nBir gece {dost} nefes nefese çadırına girdi. Yüzü solgundu.\n\n"Şarabına uyku otu katmışlar, içme!" dedi fısıltıyla. "Duydum ki rakiplerinden biri, yarınki antrenman maçında seni bayıltmak için ayarlamış."\n\nKumpası kimin kurduğunu biliyordun. {hayta}\'nın izleri her yerde.',
+      'Turnuvaya sayılı günler kala {dost} uyarıyla geldi: Şarabına zehir katılmış. {hayta}\'nın işi. Ne yapacaksın?',
     ],
     choices: [
-      Choice(textVariations: ['Adamı kenara ittirdin, gümüşleri aldın. Savaşın kuralı bu.', '"Savaşın ganimeti." Aldın ve çıktın.'], statEffects: {'hirs': 2}, statLabel: 'Hırs +2'),
-      Choice(textVariations: ['Adama dokunmadın, gümüşe de dokunmadın. Kapıyı kapattın.', '"Burada kimse yok," dedin dışarıya.'], statEffects: {'merhamet': 2, 'onur': 1}, statLabel: 'Merhamet +2 · Onur +1', prestigeEffect: 2),
-      Choice(textVariations: ['Kendin almadın. Ama diğer askerlere haber verip komisyon istedin.', '"Ben almam. Ama söylerim, bir payım olsun."'], statEffects: {'kurnazlik': 2, 'politik': 1}, statLabel: 'Kurnazlık +2 · Politik +1'),
+      Choice(
+        textVariations: ['Bunu yapanın çadırını bastın. Yüzünde kalıcı bir yara izi bıraktın — asla unutmayacak.'],
+        statEffects: {'zalimlik': 2, 'acimasizlik': 1},
+        statLabel: 'Zalimlik +2 · Acımasızlık +1',
+        reqStats: {'guc': 3},
+        outcomeText: 'Gece yarısı {hayta}\'nın çadırına girdin. Uyandığında yüzündeki dehşet ifadesini hiç unutmayacaksın.\n\nBıçağın izini sol yanağına çizdiğinde çığlık attı. "Bir daha beni zehirlemeyi dene" dedin. Ses çıkaramadı.\n\nTurnuvada kimse sana bulaşmadı. Ama geceleri çığlık sesi kulaklarından gitmiyordu.',
+      ),
+      Choice(
+        textVariations: ['Şarabı toprağa döküp ertesi sabah hiçbir şey olmamış gibi antrenmanlarına devam ettin.'],
+        statEffects: {'onur': 2, 'dayaniklilik': 1},
+        statLabel: 'Onur +2 · Dayanıklılık +1',
+        outcomeText: 'Şarabı sessizce toprağa döktün. Ertesi sabah hiçbir şey olmamış gibi antrenman alanına çıktın.\n\n{hayta} seni görünce şaşkınlıktan dondu. Sen gülümsedin ve kılıcını çektin.\n\nO gün antrenman maçını kazandın. En büyük intikam, düşmanına senin yıkılmadığını göstermekti.',
+      ),
+      Choice(
+        textVariations: ['Muhafızları organize ettin, kanıtları topladın ve onu adil mahkemede yargılattın.'],
+        statEffects: {'liderlik': 2, 'sadakat': 1},
+        statLabel: 'Liderlik +2 · Sadakat +1',
+        reqStats: {'liderlik': 2},
+        outcomeText: 'Kanıtları topladın: zehirli şarap, tanıklar, {hayta}\'nın adamıyla konuşan hizmetçi. Hepsini {komutan}\'a sunduğunda, {komutan} kaşlarını kaldırdı.\n\n"Genç yaşında iyi iş" dedi. {hayta} turnuvadan men edildi ve ordudan atıldı.\n\nSen adaleti kendi ellerinle değil, sistemle sağladın. Ve herkes bunu gördü.',
+      ),
     ],
   ),
 
-  // ══════════ YAŞ 20 FİNALİ — ASLA DEĞİŞMEZ ══════════
+  // ══════════════════════════════════════════════════════
+  // YAŞ 20 FİNALİ — ASLA DEĞİŞMEZ
+  // ══════════════════════════════════════════════════════
   GameEvent(
-    id: 'pre_finale_arena',
+    id: 'pre_finale_arena_1',
     triggerAge: 20, baseAge: 20,
-    title: 'Kader Arenası',
+    title: 'Kader Arenası - İlk Kan',
     questionVariations: [
-      '''Başkent arenası bu kadar dolduğunda duvarlar titrerdi.
+      '''Başkent arenası bu kadar dolduğunda duvarlar titrerdi. Tüm kıtanın lordları tribünlerde. Kum üstünde binlerce gözün ağırlığı var.
 
-Tüm kıtanın elçileri, generalleri, tüccarları sıralara dolmuştu. Kum üstünde yürürken her adımda hissediyordun; binlerce gözün ağırlığı. Bu gün adını kıtaya kazıyacak ya da unutulacakların arasına katılacaktın.
+Bugün adını kıtaya kazıyacaksın. Kapılar büyük bir gıcırtıyla açıldı!
 
-Turnuva başlamadan önce {komutan} yanına geldi: "Nasıl savaşacaksın?"
-
-Yirmi yıl bu anı için. Nasıl bitecekti?''',
+Karşında zincirlerinden yeni boşanmış, gözleri dönmüş vahşi bir dağ kaplanı var. Hayvan kükreyerek üzerine atılıyor!''',
     ],
     choices: [
-      Choice(textVariations: ['En ağır zırhı giyin, en büyük silahı aldın. Gücünle ez, hepsi bu.', 'Savunma yok, geri çekilme yok. Sadece güç ve ileri.'], statEffects: {'guc': 3, 'yigitlik': 2}, statLabel: 'Güç +3 · Yiğitlik +2', prestigeEffect: 5),
-      Choice(textVariations: ['Deri zırh, hızlı ayaklar. Yorulsunlar, sonra vur.', 'Dans gibi savaştın; etraflarında döndün, yorulduktan sonra vurdun.'], statEffects: {'ceviklik': 3, 'yigitlik': 2}, statLabel: 'Çeviklik +3 · Yiğitlik +2', prestigeEffect: 5),
-      Choice(textVariations: ['Zırhına zehir sürdün. Kazanmak için her yol mübahtı.', 'Gizli bitki özü; silaha, zırha. Kim sorgular kazananı?'], statEffects: {'kurnazlik': 3, 'ikna': 2}, statLabel: 'Kurnazlık +3 · İkna +2', prestigeEffect: 4),
+      Choice(
+        textVariations: ['Ağır zırhına ve gücüne güvenip kaplanı havada karşıladın ve onu yere çaldın.'],
+        statEffects: {'guc': 3, 'vahset': 2},
+        statLabel: 'Güç +3 · Vahşet +2',
+        prestigeEffect: 5,
+      ),
+      Choice(
+        textVariations: ['Kaplan havadayken yana doğru yuvarlanıp kılıcını onun zayıf karnına sapladın.'],
+        statEffects: {'ikna': 3, 'kurnazlik': 2},
+        statLabel: 'İkna +3 · Kurnazlık +2',
+        prestigeEffect: 5,
+      ),
+      Choice(
+        textVariations: ['Geri çekilip mızrağını kuma sapladın. Hayvan kendi ivmesiyle mızrağına geçerek can verdi.'],
+        statEffects: {'politik': 3, 'dayaniklilik': 2},
+        statLabel: 'Politik +3 · Dayanıklılık +2',
+        prestigeEffect: 5,
+      ),
     ],
-    priority: 100, // her zaman en son pre-finale eventi olarak gösterilir
+    priority: 100,
+  ),
+
+  GameEvent(
+    id: 'pre_finale_arena_2',
+    triggerAge: 20, baseAge: 20,
+    title: 'Kader Arenası - Çelik Çeliğe',
+    questionVariations: [
+      '''Kaplanın cesedi kumdan çekilmeden ikinci kapı açıldı. Bu sefer devasa baltasıyla "Kafatası" lakaplı bir cellat arenaya girdi.
+
+Seyirciler çıldırıyor. Cellat ağır adımlarla üzerine yürürken baltasını kuma sürterek kıvılcımlar saçıyor.''',
+    ],
+    choices: [
+      Choice(
+        textVariations: ['"Gel bakalım!" diyerek doğrudan onun ağır baltasına kendi kılıcınla karşılık verdin.'],
+        statEffects: {'guc': 2, 'yigitlik': 3},
+        statLabel: 'Güç +2 · Yiğitlik +3',
+        prestigeEffect: 5,
+      ),
+      Choice(
+        textVariations: ['Onun ağır hareketlerini kullanarak etrafında dans ettin. Yorulana kadar bekleyip tek hamlede diz çöktürdün.'],
+        statEffects: {'kaos': 2, 'kurnazlik': 3},
+        statLabel: 'Kaos +2 · Kurnazlık +3',
+        prestigeEffect: 5,
+      ),
+      Choice(
+        textVariations: ['Arenadaki tozu havaya tekmeleyip gözünü kör ettin. Sonra arkasına geçip acımasızca işini bitirdin.'],
+        statEffects: {'hirs': 2, 'acimasizlik': 3},
+        statLabel: 'Hırs +2 · Acımasızlık +3',
+        prestigeEffect: 5,
+      ),
+    ],
+    priority: 100,
+  ),
+
+  GameEvent(
+    id: 'pre_finale_arena_3',
+    triggerAge: 20, baseAge: 20,
+    title: 'Kader Arenası - Son Yüzleşme',
+    questionVariations: [
+      '''İki rakibi de geçtin. Ama asıl sınav şimdi başlıyor. Kralın locasından siyah zırhlı bir şövalye indi.
+Elinde ne bir kalkan var ne de devasa bir silah. Sadece iki adet karanlık hançer.
+
+Seyirciler sustu. Bu şövalye, kralın özel cellatlarından biri. Gözlerinin içine bakarak sessizce sana yaklaşıyor.''',
+    ],
+    choices: [
+      Choice(
+        textVariations: ['Son bir kükremeyle var gücünle saldırdın. Hançerleri umursamadan onu omuzlayıp yere vurdun!'],
+        statEffects: {'yigitlik': 3, 'liderlik': 2},
+        statLabel: 'Yiğitlik +3 · Liderlik +2',
+        prestigeEffect: 10,
+      ),
+      Choice(
+        textVariations: ['Gözlerini kıstın. Onun saldırı anını bekleyip hançerlerini bloklayarak ölümcül darbeyi indirdin!'],
+        statEffects: {'sadakat': 3, 'onur': 2},
+        statLabel: 'Sadakat +3 · Onur +2',
+        prestigeEffect: 10,
+      ),
+      Choice(
+        textVariations: ['Dövüşmek yerine maskesini düşürdün ve ona arenanın ortasında rezil olacağı bir yara vererek diz çöktürdün!'],
+        statEffects: {'zalimlik': 3, 'hirs': 2},
+        statLabel: 'Zalimlik +3 · Hırs +2',
+        prestigeEffect: 10,
+      ),
+    ],
+    priority: 100,
   ),
 ];

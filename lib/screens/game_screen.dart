@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:audioplayers/audioplayers.dart';
 import '../game/game_manager.dart';
+import '../models/choice.dart';
 import '../models/event.dart';
 import '../models/game_flags.dart';
+import '../models/lord_faction.dart';
 import 'finale_screen.dart';
+import 'game_over_screen.dart';
 import 'result_screen.dart';
 
 const _bg      = Color(0xFF0F0A05);
@@ -37,6 +41,22 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   int? _selectedChoice;
 
+  // Outcome text gösterimi
+  bool _showOutcome = false;
+  String _outcomeTyped = '';
+  int _outcomeCharIdx = 0;
+  bool _outcomeTypingDone = false;
+  Timer? _outcomeTimer;
+  String _fullOutcome = '';
+  int _pendingChoiceIndex = -1;
+
+  // Dashboard state
+  bool _isEventActive = true;
+  bool _isTimeUserPaused = false;
+  int _timeMultiplier = 1;
+  bool _isFinaleParchmentActive = false;
+  Timer? _gameTimeTimer;
+
   late AnimationController _fadeCtrl;
   late AnimationController _glowCtrl;
   late Animation<double> _fadeAnim;
@@ -46,6 +66,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _showBattle = false;
   late AnimationController _battleCtrl;
   late Animation<double> _battleAnim;
+
+  final AudioPlayer _bgmPlayer = AudioPlayer();
+  final AudioPlayer _sfxPlayer = AudioPlayer();
 
   @override
   void initState() {
@@ -60,8 +83,52 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _glowAnim   = CurvedAnimation(parent: _glowCtrl, curve: Curves.easeInOut);
     _battleAnim = CurvedAnimation(parent: _battleCtrl, curve: Curves.easeInOut);
 
+    // İlk eventi göstermek için
+    _isEventActive = true;
     _fadeCtrl.forward();
     _startTyping();
+
+    // Oyun Zamanı Sayacı (Zaman akışı)
+    _gameTimeTimer = Timer.periodic(const Duration(milliseconds: 30), (timer) {
+      if (!_isEventActive && !_showOutcome && !_isTimeUserPaused && !_isFinaleParchmentActive) {
+        setState(() {
+          _game.currentDay += _timeMultiplier;
+          while (_game.currentDay > 30) {
+            _game.currentDay -= 30;
+            _game.currentMonth++;
+            if (_game.currentMonth > 12) {
+              _game.currentMonth = 1;
+              _game.currentYear++;
+              _game.player.age = _game.currentYear - _game.birthYear;
+            }
+          }
+          
+          if (_game.isFinale && !_isFinaleParchmentActive) {
+             _isFinaleParchmentActive = true;
+             _startTypingFinale();
+          } else if (!_game.isFinale && _game.totalEvents > 0 && _game.currentIndex < _game.totalEvents) {
+            int targetYear = _game.birthYear + _game.currentEvent.triggerAge;
+            if (_game.currentYear >= targetYear && _game.currentMonth >= 6) {
+              _isEventActive = true;
+              _fadeCtrl.reset();
+              _fadeCtrl.forward();
+              _startTyping();
+            }
+          }
+        });
+      }
+    });
+
+    _initAudio();
+  }
+
+  Future<void> _initAudio() async {
+    try {
+      _bgmPlayer.setReleaseMode(ReleaseMode.loop);
+      await _bgmPlayer.play(AssetSource('audio/bgm.mp3'), volume: 0.3);
+    } catch (e) {
+      debugPrint("Audio init error: $e");
+    }
   }
 
   void _startTyping() {
@@ -86,25 +153,89 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   void _onChoice(int index) async {
     if (!_typingDone || _selectedChoice != null) return;
+    
+    // Play SFX
+    try {
+      await _sfxPlayer.play(AssetSource('audio/click.mp3'), volume: 0.8);
+    } catch (_) {}
+
+    final choice = _game.currentEvent.choices[index];
     setState(() { _selectedChoice = index; _showBattle = true; });
 
     // Savaş animasyonu
     _battleCtrl.reset();
     await _battleCtrl.forward();
-    await Future.delayed(const Duration(milliseconds: 200));
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
 
+    // Outcome text varsa göster, yoksa direkt ilerle
+    final resolvedOutcome = choice.outcomeText != null
+        ? _game.resolveText(choice.outcomeText!, event: _game.currentEvent)
+        : null;
+
+    if (resolvedOutcome != null && resolvedOutcome.isNotEmpty) {
+      _pendingChoiceIndex = index;
+      _fullOutcome = resolvedOutcome;
+      setState(() {
+        _showBattle = false;
+        _showOutcome = true;
+        _outcomeTyped = '';
+        _outcomeCharIdx = 0;
+        _outcomeTypingDone = false;
+      });
+      _startOutcomeTyping();
+    } else {
+      _processAndAdvance(index);
+    }
+  }
+
+  void _startOutcomeTyping() {
+    _outcomeTimer?.cancel();
+    _outcomeTimer = Timer.periodic(const Duration(milliseconds: 16), (t) {
+      if (_outcomeCharIdx >= _fullOutcome.length) {
+        t.cancel();
+        if (mounted) setState(() => _outcomeTypingDone = true);
+        return;
+      }
+      if (mounted) setState(() { _outcomeTyped += _fullOutcome[_outcomeCharIdx]; _outcomeCharIdx++; });
+    });
+  }
+
+  void _skipOutcomeTyping() {
+    if (_outcomeTypingDone) return;
+    _outcomeTimer?.cancel();
+    setState(() { _outcomeTyped = _fullOutcome; _outcomeCharIdx = _fullOutcome.length; _outcomeTypingDone = true; });
+  }
+
+  void _continueAfterOutcome() {
+    _outcomeTimer?.cancel();
+    setState(() { _showOutcome = false; });
+    _processAndAdvance(_pendingChoiceIndex);
+  }
+
+  void _processAndAdvance(int index) {
     _game.processChoice(index);
 
-    if (!mounted) return;
+    if (_game.flags.isDead) {
+      Navigator.pushReplacement(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => GameOverScreen(game: _game),
+          transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+          transitionDuration: const Duration(milliseconds: 1500),
+        ),
+      );
+      return;
+    }
 
     // Finale'ye geç?
     if (_game.isFinale) {
-      Navigator.pushReplacement(context,
-          PageRouteBuilder(
-            pageBuilder: (_, anim, __) => FinaleScreen(game: _game),
-            transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
-            transitionDuration: const Duration(milliseconds: 800),
-          ));
+      setState(() {
+        _isFinaleParchmentActive = true;
+        _isEventActive = false;
+        _showOutcome = false;
+      });
+      _startTypingFinale();
       return;
     }
 
@@ -119,86 +250,140 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       return;
     }
 
-    setState(() { _showBattle = false; _selectedChoice = null; });
-    _fadeCtrl.reset();
-    _fadeCtrl.forward();
-    _startTyping();
+    setState(() { 
+      _showBattle = false; 
+      _selectedChoice = null; 
+      _isEventActive = false; // Parşömeni kapat, zaman aksın
+    });
   }
 
   @override
   void dispose() {
     _typeTimer?.cancel();
+    _outcomeTimer?.cancel();
+    _gameTimeTimer?.cancel();
     _fadeCtrl.dispose();
     _glowCtrl.dispose();
     _battleCtrl.dispose();
+    _bgmPlayer.dispose();
+    _sfxPlayer.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final event = _game.currentEvent;
-    final choices = _game.currentChoiceTexts;
-    final progress = (_game.currentIndex + 1) / _game.totalEvents;
-
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: Colors.black,
       body: Stack(
         children: [
-          // Arka plan glow
-          AnimatedBuilder(
-            animation: _glowAnim,
-            builder: (_, __) => Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.4), radius: 1.2,
-                  colors: [
-                    Color.lerp(const Color(0xFF221408), _bg, _glowAnim.value)!,
-                    _bg,
-                  ],
+          // 1. Arka plan haritası
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/arkaplan.png',
+              fit: BoxFit.fill,
+            ),
+          ),
+          
+          // 2. Üst Orta (Saat/Tarih ve Duraklatma)
+          Positioned(
+            top: 20, left: 0, right: 0,
+            child: Center(
+              child: GestureDetector(
+                onTap: () {
+                  if (!_isEventActive && !_showOutcome) {
+                    setState(() => _isTimeUserPaused = !_isTimeUserPaused);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.8),
+                    border: Border.all(color: _isTimeUserPaused ? const Color(0xFF8A2E2E) : _gold, width: 2),
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.2), blurRadius: 10)],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isTimeUserPaused ? Icons.play_arrow : Icons.pause,
+                        color: _isTimeUserPaused ? const Color(0xFFC04040) : _goldBr,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '${_game.currentDay.toString().padLeft(2, '0')}.${_game.currentMonth.toString().padLeft(2, '0')}.${_game.currentYear}',
+                        style: GoogleFonts.cinzel(
+                          color: _isTimeUserPaused ? const Color(0xFFC04040) : _goldBr, 
+                          fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 4
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _timeMultiplier = _timeMultiplier == 1 ? 2 : 1;
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _timeMultiplier == 2 ? const Color(0xFF4A1E1E) : Colors.transparent,
+                            border: Border.all(color: _goldDk),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            '${_timeMultiplier}x',
+                            style: GoogleFonts.cinzel(color: _gold, fontSize: 14, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
 
-          // Köşe süsleri
-          const Positioned(top: 0, left: 0, child: _Corner()),
-          const Positioned(top: 0, right: 0, child: _Corner(flipH: true)),
-          const Positioned(bottom: 0, left: 0, child: _Corner(flipV: true)),
-          const Positioned(bottom: 0, right: 0, child: _Corner(flipH: true, flipV: true)),
+          // 3. Sol Üst (Profil)
+          Positioned(
+            top: 20, left: 20,
+            child: _buildProfileCard(),
+          ),
 
-          // İçerik
-          FadeTransition(
-            opacity: _fadeAnim,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  _buildHud(event, progress),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: const ClampingScrollPhysics(),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 14),
-                            _buildEventTitle(event.title),
-                            const SizedBox(height: 12),
-                            _buildQuestionCard(),
-                            const SizedBox(height: 18),
-                            _buildChoicesDivider(),
-                            const SizedBox(height: 10),
-                            ...List.generate(3.clamp(0, event.choices.length), (i) =>
-                                _buildChoiceCard(i, choices[i], event)),
-                            const SizedBox(height: 28),
-                          ],
-                        ),
-                      ),
+          // 3.5 Sağ Üst (Stats Paneli)
+          Positioned(
+            top: 20, right: 20,
+            child: _buildStatsPanel(),
+          ),
+
+          // 4. Sol Alt (Menüler)
+          Positioned(
+            bottom: 20, left: 20,
+            child: _buildSidebarMenu(),
+          ),
+
+          // 5. Sağ Alt (Hanedanlık Logosu)
+          Positioned(
+            bottom: 20, right: 20,
+            child: _buildFactionLogo(),
+          ),
+
+          // 6. Orta Katman (Parşömen - Olaylar veya Sonuçlar)
+          if (_isEventActive || _showOutcome || _isFinaleParchmentActive)
+            Positioned.fill(
+              child: Container(
+                 color: Colors.black.withValues(alpha: 0.6), // Arkaplanı hafif karart
+                 child: Center(
+                    child: FadeTransition(
+                      opacity: _fadeAnim,
+                      child: _isFinaleParchmentActive 
+                         ? _buildFinaleParchment()
+                         : (_showOutcome ? _buildOutcomeParchment() : _buildParchmentEvent()),
                     ),
-                  ),
-                ],
+                 ),
               ),
             ),
-          ),
 
           // Savaş geçiş animasyonu
           if (_showBattle)
@@ -211,76 +396,238 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
-  // ── HUD: Rütbe + Yaş + tek satır stat ──────────────────────────────────
-  Widget _buildHud(GameEvent event, double progress) {
+  // ── DASHBOARD BİLEŞENLERİ ───────────────────────────────────────────────
+
+  Widget _buildStatsPanel() {
     final p = _game.player;
     final activeStats = p.statMap.entries.where((e) => e.value > 0).toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
+    if (activeStats.isEmpty) return const SizedBox.shrink();
+
     return Container(
+      width: 220,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _panel,
-        border: Border(bottom: BorderSide(color: _borderG.withValues(alpha: 0.5), width: 1)),
+        color: _panel.withValues(alpha: 0.8),
+        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Üst satır: rütbe | yaş | ilerleme
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Row(
-              children: [
-                AnimatedBuilder(
-                  animation: _glowAnim,
-                  builder: (_, __) => Text(
-                    '⚔  ${p.rutbe.toUpperCase()}',
-                    style: GoogleFonts.cinzel(
-                      color: Color.lerp(_gold, _goldBr, _glowAnim.value),
-                      fontSize: 9, letterSpacing: 2, fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text('YAŞ ${event.triggerAge}',
-                    style: GoogleFonts.cinzel(color: _inkDim, fontSize: 9, letterSpacing: 2)),
-                const Spacer(),
-                Text('${_game.currentIndex + 1}/${_game.totalEvents}',
-                    style: TextStyle(color: _inkDim, fontSize: 9)),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 60,
-                  child: AnimatedBuilder(
-                    animation: _glowAnim,
-                    builder: (_, __) => LinearProgressIndicator(
-                      value: progress, minHeight: 3,
-                      backgroundColor: _goldDk,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          Color.lerp(_gold, _goldBr, _glowAnim.value)!),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Yetenekler', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 12, fontWeight: FontWeight.bold)),
+              if (_game.flags.gold > 0)
+                Text('💰 ${_game.flags.gold}', style: const TextStyle(color: _gold, fontSize: 11)),
+            ],
           ),
-
-          // Tek satır stat barı — yatay scroll
-          if (activeStats.isNotEmpty)
-            SizedBox(
-              height: 32,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                child: Row(
-                  children: activeStats.map((e) => _statChip(e.key, e.value)).toList(),
-                ),
+          const SizedBox(height: 8),
+          ...activeStats.map((e) {
+            final ratio = (e.value / 10).clamp(0.0, 1.0);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 70,
+                    child: Text(e.key.toUpperCase(), style: TextStyle(color: _inkDim, fontSize: 9)),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(1),
+                      child: LinearProgressIndicator(
+                        value: ratio, minHeight: 4,
+                        backgroundColor: const Color(0xFF1A1208),
+                        valueColor: const AlwaysStoppedAnimation<Color>(_gold),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${e.value}', style: const TextStyle(color: _gold, fontSize: 10, fontWeight: FontWeight.bold)),
+                ],
               ),
-            )
-          else
-            const SizedBox(height: 6),
+            );
+          }),
         ],
       ),
     );
   }
+
+  Widget _buildProfileCard() {
+    return Container(
+      width: 280,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _panel.withValues(alpha: 0.9),
+        border: Border.all(color: _border),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 10)],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60, height: 60,
+            decoration: BoxDecoration(
+              color: const Color(0xFF201010),
+              shape: BoxShape.circle,
+              border: Border.all(color: _gold, width: 2),
+            ),
+            child: const Icon(Icons.person, color: _gold, size: 40),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Sör Adrian', style: GoogleFonts.cinzel(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(_game.player.rutbe.toUpperCase(), style: GoogleFonts.cinzel(color: _goldDk, fontSize: 11, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text('"Başarımız İsteğimizden"', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic)),
+                const SizedBox(height: 2),
+                Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showComingSoon() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Yakında Eklenecek', style: GoogleFonts.cinzel(color: _gold)),
+        backgroundColor: _panel,
+        duration: const Duration(seconds: 1),
+      )
+    );
+  }
+
+  Widget _buildSidebarMenu() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildMenuBtn(Icons.family_restroom, 'Ailem'),
+        const SizedBox(height: 12),
+        _buildMenuBtn(Icons.public, 'Dünyada Gündem'),
+        const SizedBox(height: 12),
+        _buildMenuBtn(Icons.handshake, 'İlişkiler'),
+        const SizedBox(height: 12),
+        _buildMenuBtn(Icons.castle, 'Krallık'),
+      ],
+    );
+  }
+
+  Widget _buildMenuBtn(IconData icon, String label) {
+    return GestureDetector(
+      onTap: _showComingSoon,
+      child: Row(
+        children: [
+          Container(
+            width: 50, height: 50,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.8),
+              shape: BoxShape.circle,
+              border: Border.all(color: _gold),
+            ),
+            child: Icon(icon, color: _goldBr),
+          ),
+          const SizedBox(width: 12),
+          Text(label.toUpperCase(), style: GoogleFonts.cinzel(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFactionLogo() {
+    final faction = _game.flags.chosenLord;
+    if (faction == null) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Container(
+          width: 100, height: 100,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.8),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: _gold, width: 2),
+          ),
+          child: const Center(child: Icon(Icons.shield, color: _gold, size: 60)), // Buraya ileride logo asset'i gelecek
+        ),
+        const SizedBox(height: 8),
+        Text(faction.displayName, style: GoogleFonts.cinzel(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+      ],
+    );
+  }
+
+  // ── PARŞÖMEN İÇERİĞİ (Olaylar) ───────────────────────────────────────────
+  Widget _buildParchmentEvent() {
+    final event = _game.currentEvent;
+    final choices = _game.currentChoiceTexts;
+
+    return Container(
+      width: 600,
+      constraints: const BoxConstraints(maxHeight: 700),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: _borderG, width: 3),
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 30, spreadRadius: 10)],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Yaş ve İlerleme
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('YAŞ ${event.triggerAge}', style: GoogleFonts.cinzel(color: _inkDim, fontSize: 12, fontWeight: FontWeight.bold)),
+                Text('${_game.currentIndex + 1} / ${_game.totalEvents}', style: GoogleFonts.cinzel(color: _inkDim, fontSize: 12)),
+              ],
+            ),
+          ),
+          
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  if (event.chainTitle != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        event.chainTitle!,
+                        style: GoogleFonts.cinzel(color: const Color(0xFF8A2E2E), fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  _buildEventTitle(event.title),
+                  const SizedBox(height: 20),
+                  _buildQuestionCard(),
+                  const SizedBox(height: 24),
+                  _buildChoicesDivider(),
+                  const SizedBox(height: 16),
+                  ...List.generate(3.clamp(0, event.choices.length), (i) =>
+                      _buildChoiceCard(i, choices[i], event)),
+                  const SizedBox(height: 32),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
 
   Widget _statChip(String name, int value) {
     final ratio = (value / 10).clamp(0.0, 1.0);
@@ -382,12 +729,224 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     );
   }
 
+  // ── Finale Parşömeni ──────────────────────────────────────────────────────
+  String _finaleTyped = '';
+  int _finaleCharIdx = 0;
+  bool _finaleTypingDone = false;
+  Timer? _finaleTypeTimer;
+  static const _finaleNarrative = '''Arenadaki kanlı müsabaka sona erdi. Şampiyon sensin.
+Artık bir ŞÖVALYESİN!
+
+Kalabalığın tezahüratları hâlâ kulaklarında çınlarken, çadırının kapısı aralandı. İçeri girenler Adrian Kıtasının kaderini belirleyen Lordların özel elçileri.
+Yıllarca verdiğin kararlar, sergilediğin yetenekler bu kapıya getirdi onları.
+
+Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
+
+  void _startTypingFinale() {
+    _finaleTyped = ''; _finaleCharIdx = 0; _finaleTypingDone = false;
+    _finaleTypeTimer?.cancel();
+    _finaleTypeTimer = Timer.periodic(const Duration(milliseconds: 18), (t) {
+      if (_finaleCharIdx >= _finaleNarrative.length) {
+        t.cancel();
+        if (mounted) setState(() => _finaleTypingDone = true);
+        return;
+      }
+      if (mounted) setState(() { _finaleTyped += _finaleNarrative[_finaleCharIdx]; _finaleCharIdx++; });
+    });
+  }
+
+  void _skipFinaleTyping() {
+    if (_finaleTypingDone) return;
+    _finaleTypeTimer?.cancel();
+    setState(() { _finaleTyped = _finaleNarrative; _finaleCharIdx = _finaleNarrative.length; _finaleTypingDone = true; });
+  }
+
+  Widget _buildFinaleParchment() {
+    final lords = _game.matchingLords;
+    return Container(
+      width: 600,
+      constraints: const BoxConstraints(maxHeight: 700),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: _borderG, width: 3),
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 30, spreadRadius: 10)],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 24, bottom: 16),
+            child: _buildEventTitle("ŞÖVALYELİK KUTSAMASI"),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
+              child: GestureDetector(
+                onTap: _skipFinaleTyping,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: _panel2,
+                    border: Border.all(color: _border, width: 1.5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_finaleTyped,
+                          style: GoogleFonts.crimsonText(
+                            color: _ink, fontSize: 16, height: 1.8, fontStyle: FontStyle.italic
+                          )),
+                      if (!_finaleTypingDone) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text('Dokunarak atla  →',
+                              style: TextStyle(color: _inkDim, fontSize: 10)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (_finaleTypingDone) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(child: Container(height: 1, color: _border)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text('👑  BİR KRALLIĞA YEMİN ET  👑',
+                        style: GoogleFonts.cinzel(color: _inkDim, fontSize: 10, letterSpacing: 2)),
+                  ),
+                  Expanded(child: Container(height: 1, color: _border)),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(left: 32, right: 32, bottom: 24),
+              child: Column(
+                children: lords.map((lord) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: InkWell(
+                    onTap: () {
+                      _game.chooseLord(lord);
+                      _game.beginPostFinale();
+                      setState(() {
+                        _isFinaleParchmentActive = false;
+                      });
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: _bg,
+                        border: Border.all(color: _borderG),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.shield, color: _gold, size: 24),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(lord.displayName.toUpperCase(),
+                                    style: GoogleFonts.cinzel(color: _goldBr, fontSize: 14, fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 4),
+                                Text(lord.motto,
+                                    style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 12, fontStyle: FontStyle.italic)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )).toList(),
+              ),
+            ),
+          ] else const SizedBox(height: 180),
+        ],
+      ),
+    );
+  }
+
+  // Kilitli şık için tematik Türkçe mesaj üret
+  String _lockReason(Choice choice) {
+    // reqStats kontrolü
+    if (choice.reqStats != null) {
+      for (var entry in choice.reqStats!.entries) {
+        final current = _game.player.rawStats[entry.key] ?? 0;
+        if (current < entry.value) {
+          switch (entry.key) {
+            case 'guc':          return '⚔ Gücün yetmez...';
+            case 'kurnazlik':    return '🐍 Bu kadar kurnaz değilsin...';
+            case 'liderlik':     return '👑 Henüz lider değilsin...';
+            case 'yigitlik':     return '🔥 Cesaretini kanıtlamamışsın...';
+            case 'vahset':       return '🩸 Yeterince acımasız değilsin...';
+            case 'dayaniklilik': return '🛡 Dayanacak gücün yok...';
+            case 'onur':         return '⚜ Vicdanın yetmiyor...';
+            case 'sadakat':      return '🤝 Sadakatin kanıtlanmamış...';
+            case 'zalimlik':     return '💀 Yeterince zalim değilsin...';
+            case 'acimasizlik':  return '🖤 İçindeki merhamet buna izin vermiyor...';
+            case 'hirs':         return '🔱 Hırsın yeterli değil...';
+            case 'politik':      return '🏛 Politik zekan yetmez...';
+            case 'ikna':         return '🗣 İkna gücün zayıf...';
+            case 'kaos':         return '🌀 İçindeki kaos henüz uyanmadı...';
+            default:             return '✖ Yeterliliğin yok...';
+          }
+        }
+      }
+    }
+    // maxStats kontrolü
+    if (choice.maxStats != null) {
+      for (var entry in choice.maxStats!.entries) {
+        final current = _game.player.rawStats[entry.key] ?? 0;
+        if (current >= entry.value) {
+          switch (entry.key) {
+            case 'onur':         return '⚜ Onurun buna izin vermiyor...';
+            case 'sadakat':      return '🤝 Sadakatin buna engel...';
+            case 'vahset':       return '🩸 Çok vahşi oldun, bu yol kapandı...';
+            case 'zalimlik':     return '💀 Zalimliğin buna izin vermiyor...';
+            default:             return '✖ Bu yol sana kapalı...';
+          }
+        }
+      }
+    }
+    return '✖ Bu yol sana kapalı...';
+  }
+
   Widget _buildChoiceCard(int i, String text, GameEvent event) {
-    const labels = ['I', 'II', 'III'];
+    const labels = ['I', 'II', 'III', 'IV'];
     final choice = event.choices[i];
+    
+    bool canSelect = true;
+    if (choice.reqStats != null) {
+      for (var entry in choice.reqStats!.entries) {
+        if ((_game.player.rawStats[entry.key] ?? 0) < entry.value) {
+          canSelect = false; break;
+        }
+      }
+    }
+    if (canSelect && choice.maxStats != null) {
+      for (var entry in choice.maxStats!.entries) {
+        if ((_game.player.rawStats[entry.key] ?? 0) >= entry.value) {
+          canSelect = false; break;
+        }
+      }
+    }
+
     final isSelected = _selectedChoice == i;
     final isOther = _selectedChoice != null && _selectedChoice != i;
-    final canTap = _typingDone && _selectedChoice == null;
+    final canTap = _typingDone && _selectedChoice == null && canSelect;
+    final lockMsg = !canSelect ? _lockReason(choice) : null;
 
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 300),
@@ -401,11 +960,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
             decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFF1E1200) : _panel2,
+              color: isSelected ? const Color(0xFF1E1200) : (canSelect ? _panel2 : const Color(0xFF1A0505)),
               border: Border.all(
                 color: isSelected
                     ? Color.lerp(_gold, _goldBr, _glowAnim.value)!
-                    : _border,
+                    : (canSelect ? _border : const Color(0xFF5A1515)),
                 width: isSelected ? 1.5 : 1,
               ),
               borderRadius: BorderRadius.circular(2),
@@ -414,44 +973,173 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                   color: _gold.withValues(alpha: 0.12 + 0.08 * _glowAnim.value),
                   blurRadius: 16,
                 ),
+              ] : !canSelect ? [
+                BoxShadow(
+                  color: const Color(0xFF8A2020).withValues(alpha: 0.15),
+                  blurRadius: 8,
+                ),
               ] : null,
             ),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 28, height: 28,
-                  alignment: Alignment.center,
-                  margin: const EdgeInsets.only(right: 12, top: 1),
-                  decoration: BoxDecoration(
-                    color: isSelected ? _gold.withValues(alpha: 0.2) : _goldDk.withValues(alpha: 0.5),
-                    border: Border.all(color: isSelected ? _gold : _border),
-                  ),
-                  child: Text(labels[i],
-                      style: GoogleFonts.cinzel(
-                        color: isSelected ? _goldBr : _gold,
-                        fontWeight: FontWeight.bold, fontSize: 11,
-                      )),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 28, height: 28,
+                      alignment: Alignment.center,
+                      margin: const EdgeInsets.only(right: 12, top: 1),
+                      decoration: BoxDecoration(
+                        color: isSelected ? _gold.withValues(alpha: 0.2) : (canSelect ? _goldDk.withValues(alpha: 0.5) : const Color(0xFF2A0808)),
+                        border: Border.all(color: isSelected ? _gold : (canSelect ? _border : const Color(0xFF6A1515))),
+                      ),
+                      child: canSelect 
+                        ? Text(labels[i],
+                            style: GoogleFonts.cinzel(
+                              color: isSelected ? _goldBr : _gold,
+                              fontWeight: FontWeight.bold, fontSize: 11,
+                            ))
+                        : const Icon(Icons.lock_outline, color: Color(0xFFA03030), size: 14),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(text,
+                              style: GoogleFonts.crimsonText(
+                                color: isSelected ? const Color(0xFFFFEEB0) : (canSelect ? _ink : const Color(0xFF6A4040)),
+                                fontSize: 15, height: 1.55,
+                                decoration: canSelect ? TextDecoration.none : TextDecoration.lineThrough,
+                                decorationColor: const Color(0xFF6A3030),
+                              )),
+                          const SizedBox(height: 6),
+                          Text(choice.statLabel,
+                              style: TextStyle(color: canSelect ? _inkDim : const Color(0xFF5A2E2E), fontSize: 9, letterSpacing: 1)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(text,
-                          style: GoogleFonts.crimsonText(
-                            color: isSelected ? const Color(0xFFFFEEB0) : _ink,
-                            fontSize: 15, height: 1.55,
-                          )),
-                      const SizedBox(height: 6),
-                      Text(choice.statLabel,
-                          style: TextStyle(color: _inkDim, fontSize: 9, letterSpacing: 1)),
-                    ],
+                // Kilitli şık mesajı
+                if (!canSelect && lockMsg != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF200808).withValues(alpha: 0.7),
+                      border: Border(left: BorderSide(color: const Color(0xFF8A2020), width: 2)),
+                      borderRadius: const BorderRadius.only(
+                        topRight: Radius.circular(2),
+                        bottomRight: Radius.circular(2),
+                      ),
+                    ),
+                    child: Text(lockMsg,
+                        style: GoogleFonts.crimsonText(
+                          color: const Color(0xFFC04040),
+                          fontSize: 12, fontStyle: FontStyle.italic,
+                        )),
                   ),
-                ),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  // ── Outcome Text Parşömeni ──────────────────────────────────────────────────
+  Widget _buildOutcomeParchment() {
+    return Container(
+      width: 600,
+      constraints: const BoxConstraints(maxHeight: 500),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: _borderG, width: 3),
+        borderRadius: BorderRadius.circular(4),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.8), blurRadius: 30, spreadRadius: 10)],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Başlık
+          Padding(
+            padding: const EdgeInsets.only(top: 24, bottom: 16),
+            child: Row(
+              children: [
+                Expanded(child: Container(height: 1, color: _border)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Text('KADERİN YAZILDI',
+                      style: GoogleFonts.cinzel(color: _gold, fontSize: 14, letterSpacing: 4, fontWeight: FontWeight.bold)),
+                ),
+                Expanded(child: Container(height: 1, color: _border)),
+              ],
+            ),
+          ),
+          
+          // Sonuç metni
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 10),
+              child: GestureDetector(
+                onTap: _outcomeTypingDone ? null : _skipOutcomeTyping,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: _panel2,
+                    border: Border.all(color: _border, width: 1.5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_outcomeTyped,
+                          style: GoogleFonts.crimsonText(
+                            color: _ink, fontSize: 16, height: 1.8, fontStyle: FontStyle.italic
+                          )),
+                      if (!_outcomeTypingDone) ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: Text('Dokunarak atla  →',
+                              style: TextStyle(color: _inkDim, fontSize: 10)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Devam Butonu
+          if (_outcomeTypingDone)
+            Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: InkWell(
+                onTap: _continueAfterOutcome,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: _goldDk),
+                    borderRadius: BorderRadius.circular(2),
+                    color: Colors.black.withValues(alpha: 0.3),
+                  ),
+                  child: Center(
+                    child: Text('DEVAM ET',
+                        style: GoogleFonts.cinzel(color: _goldBr, fontSize: 12, letterSpacing: 4, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ),
+            )
+          else
+            const SizedBox(height: 80),
+        ],
       ),
     );
   }

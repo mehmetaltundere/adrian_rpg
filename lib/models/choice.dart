@@ -4,17 +4,30 @@ class Choice {
   final List<String> textVariations;
   final Map<String, int> statEffects;
   final String statLabel;
-  final String? setsFlag;      // seçimden sonra bu flag aktif edilir
-  final String? clearsFlag;    // seçimden sonra bu flag temizlenir
+  final String? setsFlag;       // seçimden sonra bu flag aktif edilir (chain_ ile başlarsa aktif zincir de değişir)
+  final String? setsFlag2;      // ikinci yardımcı flag (chain_ mantığı uygulanmaz)
+  final String? clearsFlag;     // seçimden sonra bu flag temizlenir
   final int prestigeEffect;    // prestige değişimi
+  final int goldEffect;
+  final int tensionEffect;
+
+  final Map<String, int>? reqStats; // Minimum stat gereksinimleri (örn: {'kurnazlik': 4})
+  final Map<String, int>? maxStats; // Maksimum stat sınırı (örn: {'yigitlik': 6} -> yiğitlik 7 ise seçemez)
+  final String? outcomeText; // Seçim sonrası gösterilecek hikaye/sonuç metni
 
   const Choice({
     required this.textVariations,
     required this.statEffects,
     required this.statLabel,
     this.setsFlag,
+    this.setsFlag2,
     this.clearsFlag,
     this.prestigeEffect = 0,
+    this.goldEffect = 0,
+    this.tensionEffect = 0,
+    this.reqStats,
+    this.maxStats,
+    this.outcomeText,
   });
 
   String randomText() =>

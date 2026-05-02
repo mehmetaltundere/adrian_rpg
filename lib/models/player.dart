@@ -1,25 +1,31 @@
 class Player {
   int age;
-  int guc, yigitlik, ceviklik, kurnazlik;
+  int guc, yigitlik, kurnazlik;
   int dayaniklilik, onur, vahset, liderlik;
   int sadakat, zalimlik, acimasizlik, hirs;
-  int politik, ikna, kaos, merhamet;
+  int politik, ikna, kaos;
   int prestige;
 
   Player()
       : age = 7,
-        guc = 0, yigitlik = 0, ceviklik = 0, kurnazlik = 0,
+        guc = 0, yigitlik = 0, kurnazlik = 0,
         dayaniklilik = 0, onur = 0, vahset = 0, liderlik = 0,
         sadakat = 0, zalimlik = 0, acimasizlik = 0, hirs = 0,
-        politik = 0, ikna = 0, kaos = 0, merhamet = 0,
+        politik = 0, ikna = 0, kaos = 0,
         prestige = 0;
 
   void applyStats(Map<String, int> effects) {
     effects.forEach((stat, val) {
+      if (age >= 20) {
+        // 20 yaşından sonra sadece dinamik statlar eklenebilir. 
+        // Karakteristik özellikler değişmez. (Şimdilik player.dart'ta sadece characteristics var,
+        // gerilim vb flag'lerde tutuluyor. Eğer buraya gold vb eklenirse izin verilecek.)
+        return;
+      }
+      
       switch (stat) {
         case 'guc':          guc += val;          break;
         case 'yigitlik':     yigitlik += val;     break;
-        case 'ceviklik':     ceviklik += val;     break;
         case 'kurnazlik':    kurnazlik += val;    break;
         case 'dayaniklilik': dayaniklilik += val; break;
         case 'onur':         onur += val;         break;
@@ -32,12 +38,14 @@ class Player {
         case 'politik':      politik += val;      break;
         case 'ikna':         ikna += val;         break;
         case 'kaos':         kaos += val;         break;
-        case 'merhamet':     merhamet += val;     break;
       }
     });
   }
 
+  String? overrideRutbe;
+
   String get rutbe {
+    if (overrideRutbe != null) return overrideRutbe!;
     final t = _total;
     if (t < 5)  return 'Serseri';
     if (t < 10) return 'Köylü';
@@ -51,26 +59,24 @@ class Player {
   }
 
   int get _total =>
-      guc + yigitlik + ceviklik + kurnazlik + dayaniklilik + onur +
+      guc + yigitlik + kurnazlik + dayaniklilik + onur +
       vahset + liderlik + sadakat + zalimlik + acimasizlik + hirs +
-      politik + ikna + kaos + merhamet;
+      politik + ikna + kaos;
 
-  // Stat map — sadece pozitif olanlar
   Map<String, int> get statMap => {
-    'Güç': guc, 'Yiğitlik': yigitlik, 'Çeviklik': ceviklik,
-    'Kurnazlık': kurnazlik, 'Dayanıklılık': dayaniklilik, 'Onur': onur,
-    'Vahşet': vahset, 'Liderlik': liderlik, 'Sadakat': sadakat,
-    'Zalimlik': zalimlik, 'Acımasızlık': acimasizlik, 'Hırs': hirs,
-    'Politik': politik, 'İkna': ikna, 'Kaos': kaos, 'Merhamet': merhamet,
+    'Güç': guc, 'Yiğitlik': yigitlik, 'Kurnazlık': kurnazlik,
+    'Dayanıklılık': dayaniklilik, 'Onur': onur, 'Vahşet': vahset,
+    'Liderlik': liderlik, 'Sadakat': sadakat, 'Zalimlik': zalimlik,
+    'Acımasızlık': acimasizlik, 'Hırs': hirs,
+    'Politik': politik, 'İkna': ikna, 'Kaos': kaos,
   };
 
-  // İç stat adı → Map<String,int> için key
   Map<String, int> get rawStats => {
-    'guc': guc, 'yigitlik': yigitlik, 'ceviklik': ceviklik,
-    'kurnazlik': kurnazlik, 'dayaniklilik': dayaniklilik, 'onur': onur,
-    'vahset': vahset, 'liderlik': liderlik, 'sadakat': sadakat,
-    'zalimlik': zalimlik, 'acimasizlik': acimasizlik, 'hirs': hirs,
-    'politik': politik, 'ikna': ikna, 'kaos': kaos, 'merhamet': merhamet,
+    'guc': guc, 'yigitlik': yigitlik, 'kurnazlik': kurnazlik,
+    'dayaniklilik': dayaniklilik, 'onur': onur, 'vahset': vahset,
+    'liderlik': liderlik, 'sadakat': sadakat, 'zalimlik': zalimlik,
+    'acimasizlik': acimasizlik, 'hirs': hirs,
+    'politik': politik, 'ikna': ikna, 'kaos': kaos,
   };
 
   // En yüksek 2 stat key'ini döndürür

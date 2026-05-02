@@ -268,7 +268,7 @@ Kaderini sen seçeceksin.''';
         onTap: _confirmed ? null : () => setState(() => _selected = lord),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 250),
-          margin: const EdgeInsets.only(bottom: 12),
+          margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isSelected ? const Color(0xFF1E1200) : _panel,
@@ -278,7 +278,7 @@ Kaderini sen seçeceksin.''';
                   : _border,
               width: isSelected ? 1.5 : 1,
             ),
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(4),
             boxShadow: isSelected ? [
               BoxShadow(
                 color: _gold.withValues(alpha: 0.12 + 0.08 * _glowAnim.value),
@@ -286,49 +286,91 @@ Kaderini sen seçeceksin.''';
               ),
             ] : null,
           ),
-          child: Column(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Lord adı + stat sebebi
-              Row(
-                children: [
-                  Text(lord.displayName.toUpperCase(),
-                      style: GoogleFonts.cinzel(
-                        color: isSelected
-                            ? Color.lerp(_gold, _goldBr, _glowAnim.value)
-                            : _gold,
-                        fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 2,
-                      )),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: _border),
-                      color: const Color(0xFF2D1800).withValues(alpha: 0.7),
+              // Gölge Elçi (Silüet)
+              Container(
+                width: 56, height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.black,
+                  border: Border.all(color: _border, width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _gold.withValues(alpha: isSelected ? 0.2 : 0.0),
+                      blurRadius: 10,
+                      spreadRadius: 2,
                     ),
-                    child: Text(
-                      matchStat.toUpperCase(),
-                      style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 2),
-                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.person_outline,
+                    color: _inkDim.withValues(alpha: 0.3),
+                    size: 36,
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Elçi konuşması
-              Text(
-                lord.emissarySpeech(matchStat),
-                style: GoogleFonts.crimsonText(
-                  color: isSelected ? _ink : _inkDim,
-                  fontSize: 14, height: 1.7, fontStyle: FontStyle.italic,
                 ),
               ),
-              const SizedBox(height: 8),
-              // Motto
-              Text(lord.motto,
-                  style: GoogleFonts.cinzel(
-                    color: _gold.withValues(alpha: 0.6),
-                    fontSize: 10, letterSpacing: 1,
-                  )),
+              const SizedBox(width: 16),
+              // Konuşma Balonu ve Detaylar
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(lord.displayName.toUpperCase(),
+                            style: GoogleFonts.cinzel(
+                              color: isSelected
+                                  ? Color.lerp(_gold, _goldBr, _glowAnim.value)
+                                  : _gold,
+                              fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 2,
+                            )),
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: _border),
+                            color: const Color(0xFF2D1800).withValues(alpha: 0.7),
+                          ),
+                          child: Text(
+                            matchStat.toUpperCase(),
+                            style: TextStyle(color: _gold, fontSize: 9, letterSpacing: 2),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    // Konuşma Balonu
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F0A05).withValues(alpha: 0.5),
+                        border: Border(left: BorderSide(color: _border, width: 3)),
+                        borderRadius: const BorderRadius.only(
+                          topRight: Radius.circular(4),
+                          bottomRight: Radius.circular(4),
+                          bottomLeft: Radius.circular(4),
+                        ),
+                      ),
+                      child: Text(
+                        lord.emissarySpeech(matchStat),
+                        style: GoogleFonts.crimsonText(
+                          color: isSelected ? _ink : _inkDim,
+                          fontSize: 15, height: 1.6, fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(lord.motto,
+                        style: GoogleFonts.cinzel(
+                          color: _gold.withValues(alpha: 0.5),
+                          fontSize: 9, letterSpacing: 1.5,
+                        )),
+                  ],
+                ),
+              ),
             ],
           ),
         ),

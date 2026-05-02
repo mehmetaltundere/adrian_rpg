@@ -6,12 +6,39 @@ class GameFlags {
   LordFaction? chosenLord;
   GamePhase phase = GamePhase.prefinale;
   int prestige = 0;
+  int tension = 0;
+  int gold = 0;
+  bool isKing = false;
+  int wivesCount = 0;
+
+  String? activeChain;
+  bool isDead = false;
+
+  final List<String> wives = [];
+  final List<String> children = [];
+  final Set<LordFaction> deadLords = {};
+
+  final Map<LordFaction, int> lordGuc    = {for (final l in LordFaction.values) l: 50};
+  final Map<LordFaction, int> lordSaglik = {for (final l in LordFaction.values) l: 100};
+
+  int aktifZincirAsama = 0;
+  String? sessionWifeName;
 
   final Set<String> _flags = {};
 
   void set(String flag) => _flags.add(flag);
   bool has(String flag) => _flags.contains(flag);
   void clear(String flag) => _flags.remove(flag);
+  void clearAll() {
+    _flags.clear();
+    wives.clear();
+    children.clear();
+    deadLords.clear();
+    lordGuc.updateAll((_, _) => 50);
+    lordSaglik.updateAll((_, _) => 100);
+    aktifZincirAsama = 0;
+    sessionWifeName = null;
+  }
 
   // Kullanışlı bayraklar — zincir görevler için
   // Baskın zinciri
