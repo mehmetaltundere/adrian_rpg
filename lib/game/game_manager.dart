@@ -5,6 +5,8 @@ import '../models/event.dart';
 import '../models/game_flags.dart';
 import '../models/lord_faction.dart';
 import '../models/player.dart';
+import '../models/family.dart';
+import 'package:uuid/uuid.dart';
 
 class GameManager {
   final Player player = Player();
@@ -70,10 +72,10 @@ class GameManager {
         .replaceAll('{komutan}', _komutan);
 
     res = res.replaceAll('{wife_name}',
-        flags.sessionWifeName ?? (flags.wives.isNotEmpty ? flags.wives.last : 'Leydi Gizem'));
+        flags.sessionWifeName ?? (flags.wives.isNotEmpty ? flags.wives.last.isim : 'Leydi Gizem'));
 
     res = res.replaceAll('{child_name}',
-        flags.children.isNotEmpty ? flags.children.last : 'Küçük Varis');
+        flags.children.isNotEmpty ? flags.children.last.isim : 'Küçük Varis');
 
     if (flags.chosenLord != null) {
       res = res
@@ -260,9 +262,9 @@ class GameManager {
       if (choice.setsFlag == 'isDead') {
         flags.isDead = true;
       } else if (choice.setsFlag == 'add_wife') {
-        flags.wives.add(_pick(_kadinIsimleri));
+        flags.wives.add(Wife(id: const Uuid().v4(), isim: _pick(_kadinIsimleri), kaynak: 'generic'));
       } else if (choice.setsFlag == 'add_child') {
-        flags.children.add(_pick(_cocukIsimleri));
+        flags.children.add(Child(id: const Uuid().v4(), isim: _pick(_cocukIsimleri), anneId: flags.wives.isNotEmpty ? flags.wives.last.id : 'bilinmiyor', dogumYili: currentYear));
       } else if (choice.setsFlag!.startsWith('kill_lord_')) {
         // Örn: kill_lord_Ahmet
         final lordName = choice.setsFlag!.replaceFirst('kill_lord_', '');
@@ -279,9 +281,9 @@ class GameManager {
     if (choice.setsFlag2 != null) {
       flags.set(choice.setsFlag2!);
       if (choice.setsFlag2 == 'add_wife') {
-        flags.wives.add(_pick(_kadinIsimleri));
+        flags.wives.add(Wife(id: const Uuid().v4(), isim: _pick(_kadinIsimleri), kaynak: 'generic'));
       } else if (choice.setsFlag2 == 'add_child') {
-        flags.children.add(_pick(_cocukIsimleri));
+        flags.children.add(Child(id: const Uuid().v4(), isim: _pick(_cocukIsimleri), anneId: flags.wives.isNotEmpty ? flags.wives.last.id : 'bilinmiyor', dogumYili: currentYear));
       }
     }
 

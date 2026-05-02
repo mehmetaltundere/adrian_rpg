@@ -1,6 +1,8 @@
 import 'lord_faction.dart';
+import 'family.dart';
 
-enum GamePhase { prefinale, finale, phase1, phase2, phase3 }
+enum GamePhase {
+ prefinale, finale, phase1, phase2, phase3 }
 
 class GameFlags {
   LordFaction? chosenLord;
@@ -14,8 +16,8 @@ class GameFlags {
   String? activeChain;
   bool isDead = false;
 
-  final List<String> wives = [];
-  final List<String> children = [];
+  final List<Wife> wives = [];
+  final List<Child> children = [];
   final Set<LordFaction> deadLords = {};
 
   final Map<LordFaction, int> lordGuc    = {for (final l in LordFaction.values) l: 50};

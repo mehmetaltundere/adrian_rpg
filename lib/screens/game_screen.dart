@@ -11,6 +11,8 @@ import '../models/lord_faction.dart';
 import 'finale_screen.dart';
 import 'game_over_screen.dart';
 import 'result_screen.dart';
+import 'family_tree_screen.dart';
+import 'world_state_screen.dart';
 
 const _bg      = Color(0xFF0F0A05);
 const _panel   = Color(0xFF18110A);
@@ -510,22 +512,28 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   Widget _buildSidebarMenu() {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildMenuBtn(Icons.family_restroom, 'Ailem'),
+        _buildMenuBtn(Icons.family_restroom, 'Ailem', () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => FamilyTreeScreen(flags: _game.flags)));
+        }),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.public, 'Dünyada Gündem'),
+        _buildMenuBtn(Icons.public, 'Dünya Durumu', () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => WorldStateScreen(flags: _game.flags)));
+        }),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.handshake, 'İlişkiler'),
+        _buildMenuBtn(Icons.handshake, 'İlişkiler', _showComingSoon),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.castle, 'Krallık'),
+        _buildMenuBtn(Icons.castle, 'Krallık', _showComingSoon),
       ],
     );
   }
 
-  Widget _buildMenuBtn(IconData icon, String label) {
+  Widget _buildMenuBtn(IconData icon, String label, VoidCallback onTap) {
     return GestureDetector(
-      onTap: _showComingSoon,
+      onTap: onTap,
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             width: 50, height: 50,
