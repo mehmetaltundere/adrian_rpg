@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 enum LordFaction {
   musakkaan,
   kizilSafakUgur,
@@ -119,6 +121,78 @@ extension LordFactionX on LordFaction {
       case LordFaction.deliMehmet:           return 'Anlamsız bir kahkaha atarak;';
       case LordFaction.yigitKralKatili:      return 'Sinsi bir fısıltıyla;';
       case LordFaction.kankusturanEmir:      return 'Ölümcül bir sessizliğin ardından;';
+    }
+  }
+
+  String get imagePath {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'assets/images/lords/musakkaan.png';
+      case LordFaction.kizilSafakUgur:       return 'assets/images/lords/kizil_safak_ugur.png';
+      case LordFaction.demirYurekOsmaniye:   return 'assets/images/lords/demir_yurek_osmaniye.jpg';
+      case LordFaction.gonulcelenAhmet:      return 'assets/images/lords/gonulcelen_ahmet.png';
+      case LordFaction.deliMehmet:           return 'assets/images/lords/deli_mehmet.png';
+      case LordFaction.yigitKralKatili:      return 'assets/images/lords/yigit_kral_katili.png';
+      case LordFaction.kankusturanEmir:      return 'assets/images/lords/kankusturan_emir.jpg';
+    }
+  }
+
+  Color get themeColor {
+    switch (this) {
+      case LordFaction.musakkaan:            return const Color(0xFFBDC3C7); // Gümüş
+      case LordFaction.kizilSafakUgur:       return const Color(0xFFD35400); // Şafak Turuncusu
+      case LordFaction.demirYurekOsmaniye:   return const Color(0xFF515A5A); // Çelik Grisi
+      case LordFaction.gonulcelenAhmet:      return const Color(0xFF1A5276); // Derin Deniz Mavisi
+      case LordFaction.deliMehmet:           return const Color(0xFFE5E8E8); // Kemik Beyazı
+      case LordFaction.yigitKralKatili:      return const Color(0xFF1B2631); // Obsidyen Siyahı
+      case LordFaction.kankusturanEmir:      return const Color(0xFF922B21); // Balta Kırmızısı
+    }
+  }
+
+  Color get toprakRengi {
+    switch (this) {
+      case LordFaction.musakkaan:            return const Color(0xFF145A32); // Ladin Yeşili
+      case LordFaction.kizilSafakUgur:       return const Color(0xFFF4D03F); // Kumlu Toprak
+      case LordFaction.demirYurekOsmaniye:   return const Color(0xFF7B241C); // Maden Kırmızısı
+      case LordFaction.gonulcelenAhmet:      return const Color(0xFF229954); // Liman Yeşili
+      case LordFaction.deliMehmet:           return const Color(0xFFD4AC0D); // Ekin Sarısı
+      case LordFaction.yigitKralKatili:      return const Color(0xFF9A7D0A); // Antik Altın
+      case LordFaction.kankusturanEmir:      return const Color(0xFF5D4037); // Yanık Kahve
+    }
+  }
+
+  String get bolgeAdi {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Kuzey Kalesi';
+      case LordFaction.kizilSafakUgur:       return 'Doğu Bozkırları';
+      case LordFaction.demirYurekOsmaniye:   return 'Demir Yürek Geçitleri';
+      case LordFaction.gonulcelenAhmet:      return 'Batı Limanları';
+      case LordFaction.deliMehmet:           return 'Düz Ovalar';
+      case LordFaction.yigitKralKatili:      return 'Eski İmparatorluk Harabeleri';
+      case LordFaction.kankusturanEmir:      return 'Çorak Topraklar';
+    }
+  }
+
+  String get hanedanlik {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Kurtların Hanedanı';
+      case LordFaction.kizilSafakUgur:       return 'Şafak Hanedanı';
+      case LordFaction.demirYurekOsmaniye:   return 'Çelik Hanedanı';
+      case LordFaction.gonulcelenAhmet:      return 'Altın Aslan Hanedanı';
+      case LordFaction.deliMehmet:           return 'Kara Taç Hanedanı';
+      case LordFaction.yigitKralKatili:      return 'Kan Hanedanı';
+      case LordFaction.kankusturanEmir:      return 'Kafatası Hanedanı';
+    }
+  }
+
+  List<String> get kisiselOzellikler {
+    switch (this) {
+      case LordFaction.musakkaan:            return ['Vahşi', 'Güçlü', 'Kuzey Savaşçısı'];
+      case LordFaction.kizilSafakUgur:       return ['Lider', 'Sadık', 'Disiplinli'];
+      case LordFaction.demirYurekOsmaniye:   return ['Dayanıklı', 'Onurlu', 'Çelik İradeli'];
+      case LordFaction.gonulcelenAhmet:      return ['Politik', 'İkna Ustası', 'Kurnaz'];
+      case LordFaction.deliMehmet:           return ['Öngörülemez', 'Yiğit', 'Kaotik'];
+      case LordFaction.yigitKralKatili:      return ['Sinsi', 'Zalim', 'Entrikacı'];
+      case LordFaction.kankusturanEmir:      return ['Acımasız', 'Hırslı', 'Karanlık'];
     }
   }
 }

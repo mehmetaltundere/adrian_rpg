@@ -65,6 +65,7 @@ flutter:
   assets:
     - assets/audio/
     - assets/images/
+    - assets/images/lords/
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
