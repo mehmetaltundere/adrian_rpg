@@ -13,6 +13,7 @@ import 'game_over_screen.dart';
 import 'result_screen.dart';
 import 'family_tree_screen.dart';
 import 'world_state_screen.dart';
+import '../services/audio_service.dart';
 
 const _bg      = Color(0xFF0F0A05);
 const _panel   = Color(0xFF18110A);
@@ -69,8 +70,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   late AnimationController _battleCtrl;
   late Animation<double> _battleAnim;
 
-  final AudioPlayer _bgmPlayer = AudioPlayer();
-  final AudioPlayer _sfxPlayer = AudioPlayer();
+  // AudioService instance will be used instead
 
   @override
   void initState() {
@@ -109,8 +109,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
              _isFinaleParchmentActive = true;
              _startTypingFinale();
           } else if (!_game.isFinale && _game.totalEvents > 0 && _game.currentIndex < _game.totalEvents) {
-            int targetYear = _game.birthYear + _game.currentEvent.triggerAge;
-            if (_game.currentYear >= targetYear && _game.currentMonth >= 6) {
+            final event = _game.currentEvent;
+            int targetYear = _game.birthYear + event.triggerAge;
+            
+            // Eğer yıl geldiyse ve henüz olay aktif değilse başlat
+            if (_game.currentYear >= targetYear) {
               _isEventActive = true;
               _fadeCtrl.reset();
               _fadeCtrl.forward();
@@ -123,14 +126,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
     _initAudio();
   }
-
-  Future<void> _initAudio() async {
-    try {
-      _bgmPlayer.setReleaseMode(ReleaseMode.loop);
-      await _bgmPlayer.play(AssetSource('audio/bgm.mp3'), volume: 0.3);
-    } catch (e) {
-      debugPrint("Audio init error: $e");
-    }
+  void _initAudio() {
+    AudioService().playBGM('audio/bgm.mp3');
   }
 
   void _startTyping() {
@@ -154,14 +151,19 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _onChoice(int index) async {
-    if (!_typingDone || _selectedChoice != null) return;
+    if (!_typingDone || _selectedChoice != null) {
+      debugPrint("Seçim kilitli: typingDone=$_typingDone, selectedChoice=$_selectedChoice");
+      return;
+    }
     
-    // Play SFX
-    try {
-      await _sfxPlayer.play(AssetSource('audio/click.mp3'), volume: 0.8);
-    } catch (_) {}
-
-    final choice = _game.currentEvent.choices[index];
+    final event = _game.currentEvent;
+    final choice = event.choices[index];
+    final lockMsg = _lockReason(choice);
+    
+    if (lockMsg != null) {
+      debugPrint("Seçim kilitli: $lockMsg");
+      return;
+    }
     setState(() { _selectedChoice = index; _showBattle = true; });
 
     // Savaş animasyonu
@@ -171,8 +173,10 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     if (!mounted) return;
 
     // Outcome text varsa göster, yoksa direkt ilerle
-    final resolvedOutcome = choice.outcomeText != null
-        ? _game.resolveText(choice.outcomeText!, event: _game.currentEvent)
+    final outcomeBase = _game.lastChoiceFailed ? (choice.failOutcomeText ?? choice.outcomeText) : choice.outcomeText;
+
+    final resolvedOutcome = outcomeBase != null
+        ? _game.resolveText(outcomeBase, event: _game.currentEvent)
         : null;
 
     if (resolvedOutcome != null && resolvedOutcome.isNotEmpty) {
@@ -236,6 +240,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
         _isFinaleParchmentActive = true;
         _isEventActive = false;
         _showOutcome = false;
+        _selectedChoice = null; // Önemli: UI kilidini burada aç
       });
       _startTypingFinale();
       return;
@@ -267,8 +272,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     _fadeCtrl.dispose();
     _glowCtrl.dispose();
     _battleCtrl.dispose();
-    _bgmPlayer.dispose();
-    _sfxPlayer.dispose();
+    // AudioService handles its own disposal or lives for the app duration
     super.dispose();
   }
 
@@ -847,6 +851,7 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
                       _game.beginPostFinale();
                       setState(() {
                         _isFinaleParchmentActive = false;
+                        _selectedChoice = null; // UI kilidini burada da garantiye al
                       });
                     },
                     child: Container(
@@ -887,7 +892,7 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
   }
 
   // Kilitli şık için tematik Türkçe mesaj üret
-  String _lockReason(Choice choice) {
+  String? _lockReason(Choice choice) {
     // reqStats kontrolü
     if (choice.reqStats != null) {
       for (var entry in choice.reqStats!.entries) {
@@ -928,7 +933,7 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
         }
       }
     }
-    return '✖ Bu yol sana kapalı...';
+    return null;
   }
 
   Widget _buildChoiceCard(int i, String text, GameEvent event) {
@@ -1021,9 +1026,6 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
                                 decoration: canSelect ? TextDecoration.none : TextDecoration.lineThrough,
                                 decorationColor: const Color(0xFF6A3030),
                               )),
-                          const SizedBox(height: 6),
-                          Text(choice.statLabel,
-                              style: TextStyle(color: canSelect ? _inkDim : const Color(0xFF5A2E2E), fontSize: 9, letterSpacing: 1)),
                         ],
                       ),
                     ),

@@ -7,6 +7,8 @@ import '../models/lord_faction.dart';
 import '../models/player.dart';
 import '../models/family.dart';
 import 'package:uuid/uuid.dart';
+import '../services/audio_service.dart';
+import '../services/save_load_service.dart';
 
 class GameManager {
   final Player player = Player();
@@ -24,8 +26,19 @@ class GameManager {
   static const _haytalar   = ['Caius', 'Varro', 'Aldus', 'Draven', 'Marro'];
   static const _tacirler   = ['Bolvir', 'Horath', 'Stennis', 'Fargus'];
   static const _komutanlar = ['Komutan Gregor', 'Komutan Davan', 'Komutan Uras'];
-  static const _kadinIsimleri = ['Seraphina', 'Elara', 'Isolde', 'Lyra', 'Vespera', 'Elysia', 'Kaelia'];
-  static const _cocukIsimleri = ['Valerian', 'Kael', 'Orion', 'Leo', 'Arthur', 'Gideon'];
+  static const _kadinIsimleriGeneric = ['Seraphina', 'Elara', 'Isolde', 'Lyra', 'Vespera', 'Elysia', 'Kaelia'];
+  static const _cocukIsimleriGeneric = ['Valerian', 'Kael', 'Orion', 'Leo', 'Arthur', 'Gideon'];
+
+  // Lord'a özel isim havuzları (marriage_system.md'den)
+  static const Map<LordFaction, List<String>> _lordWifeNames = {
+    LordFaction.musakkaan: ['Yıldız', 'Demirkız', 'Ayça', 'Tunç'],
+    LordFaction.kizilSafakUgur: ['Şafak', 'Nurgül', 'Hafsa', 'Leyla'],
+    LordFaction.demirYurekOsmaniye: ['Dağca', 'Kahriye', 'Çelik', 'Demra'],
+    LordFaction.gonulcelenAhmet: ['İnci', 'Bade', 'Reyhan', 'Sema'],
+    LordFaction.deliMehmet: ['Alevşen', 'Kıvılcım', 'Azer', 'Cehennem'],
+    LordFaction.yigitKralKatili: ['Gölge', 'Melis', 'Mert', 'Hilal'],
+    LordFaction.kankusturanEmir: ['Demir', 'Kaya', 'Taşkın', 'Zalime'],
+  };
 
   late final String _dost, _hayta, _tacir, _komutan;
 
@@ -45,6 +58,16 @@ class GameManager {
   final List<String> worldNews = [];
 
   void clearWorldNews() => worldNews.clear();
+
+  Set<String> getCompletedIds() => _completedIds;
+  void setCompletedIds(List<String> ids) {
+    _completedIds.clear();
+    _completedIds.addAll(ids);
+  }
+
+  void refreshPoolAfterLoad() {
+    _rebuildPostFinalePool();
+  }
 
   GameManager() {
     _dost    = _pick(_dostlar);
@@ -81,7 +104,16 @@ class GameManager {
       res = res
           .replaceAll('{lord_name}',  flags.chosenLord!.displayName)
           .replaceAll('{lord_title}', '${flags.chosenLord!.displayName} Lord')
-          .replaceAll('{lord_motto}', flags.chosenLord!.motto);
+          .replaceAll('{lord_motto}', flags.chosenLord!.motto)
+          .replaceAll('{death_flavor}', flags.chosenLord!.deathFlavor)
+          .replaceAll('{personality_prefix}', flags.chosenLord!.personalityPrefix);
+    } else {
+      res = res
+          .replaceAll('{lord_name}', 'Lordun')
+          .replaceAll('{lord_title}', 'Efendin')
+          .replaceAll('{lord_motto}', '...')
+          .replaceAll('{death_flavor}', 'Karanlık bir infazla hayatın son buldu.')
+          .replaceAll('{personality_prefix}', '');
     }
 
     final enemy = event?.enemyLordForEvent;
@@ -171,14 +203,15 @@ class GameManager {
           if (_completedIds.contains(e.id)) return false;
           
           if (activeGroup != null) {
+            // Zincir aktifse sadece o zincirin parçalarını göster
             if (e.chainGroup != activeGroup) return false;
             // Zincir içinde de requiresFlag / excludesFlag geçerli (koşullu zincir adımları için)
             if (e.requiresFlag != null && !flags.has(e.requiresFlag!)) return false;
             if (e.excludesFlag != null && flags.has(e.excludesFlag!)) return false;
             return true;
           } else {
-            // Aktif zincir yoksa, zincire özel olan eventleri filtrele
-            if (e.chainGroup != null && e.requiresFlag == null) return false; // Eğer bu bir zincir başlangıcı değilse dahil etme
+            // Aktif zincir yoksa, zincire özel olan follow-up eventleri filtrele (sadece başlangıçlara izin ver)
+            if (e.chainGroup != null && e.requiresFlag != null) return false;
           }
 
           if (e.lordOnly != null) {
@@ -194,14 +227,19 @@ class GameManager {
           if (e.minPrestige > 0 && flags.prestige < e.minPrestige) return false;
           if (e.minAge > 0 && player.age < e.minAge) return false;
           if (e.maxAge > 0 && player.age > e.maxAge) return false;
+
+          // Yaş ilerlemesi kontrolü: Sadece gelecekteki veya şu anki yaş olaylarını gör
+          // (Eğer aktif bir zincir parçası değilse)
+          if (activeGroup == null && e.triggerAge < player.age) return false;
+
           return true;
         })
         .toList()
       ..shuffle(_rng) // Priority'si aynı olanları karıştır
       ..sort((a, b) {
-        final pCmp = b.priority.compareTo(a.priority);
-        if (pCmp != 0) return pCmp;
-        return a.triggerAge.compareTo(b.triggerAge);
+        final ageCmp = a.triggerAge.compareTo(b.triggerAge);
+        if (ageCmp != 0) return ageCmp;
+        return b.priority.compareTo(a.priority);
       });
 
     _resolveAll();
@@ -241,33 +279,53 @@ class GameManager {
   String get currentQuestion    => _resolvedQuestions[_currentIndex];
   List<String> get currentChoiceTexts => _resolvedChoicetexts[_currentIndex];
 
-  // ── SEÇİM İŞLE ──────────────────────────────────────────────────────────
+  bool lastChoiceFailed = false;
+
   void processChoice(int choiceIndex) {
     final event  = currentEvent;
     final choice = event.choices[choiceIndex];
+    lastChoiceFailed = false;
 
-    // Stat etkilerini uygula
-    player.applyStats(choice.statEffects);
+    // Başarı ihtimali kontrolü
+    if (choice.successChance != null) {
+      if (_rng.nextDouble() > choice.successChance!) {
+        lastChoiceFailed = true;
+      }
+    }
+
+    // Stat etkilerini uygula — sadece pre-finale aşamasında (20 yaş arası karakteri şekillendirir)
+    if (!lastChoiceFailed) {
+      if (flags.phase == GamePhase.prefinale) {
+        player.applyStats(choice.statEffects); // Post-finale'de statlar sabit
+      }
+      flags.prestige += choice.prestigeEffect;
+      flags.gold += choice.goldEffect;
+      flags.tension += choice.tensionEffect;
+    } else {
+      flags.tension += (choice.tensionEffect * 2);
+    }
+
     player.age = event.triggerAge;
+    if (flags.tension < 0) flags.tension = 0;
 
-    // Prestige, Gold, Tension etkisi
-    flags.prestige += choice.prestigeEffect;
-    flags.gold += choice.goldEffect;
-    flags.tension += choice.tensionEffect;
-    if (flags.tension < 0) flags.tension = 0; // Gerilim eksiye düşmesin
+    // SFX Oynat
+    AudioService().playSFX('audio/click.mp3');
 
-    // Flag'leri set/clear et
-    if (choice.setsFlag != null) {
-      flags.set(choice.setsFlag!);
-      if (choice.setsFlag == 'isDead') {
+    // Flag'leri set/clear et (Başarı/Başarısızlık ayrımıyla)
+    final flagToSet = lastChoiceFailed ? choice.failSetsFlag : choice.setsFlag;
+    final dReason = lastChoiceFailed ? choice.failDeathReason : choice.deathReason;
+
+    if (flagToSet != null) {
+      flags.set(flagToSet);
+      if (flagToSet == 'isDead') {
         flags.isDead = true;
-      } else if (choice.setsFlag == 'add_wife') {
-        flags.wives.add(Wife(id: const Uuid().v4(), isim: _pick(_kadinIsimleri), kaynak: 'generic'));
-      } else if (choice.setsFlag == 'add_child') {
-        flags.children.add(Child(id: const Uuid().v4(), isim: _pick(_cocukIsimleri), anneId: flags.wives.isNotEmpty ? flags.wives.last.id : 'bilinmiyor', dogumYili: currentYear));
-      } else if (choice.setsFlag!.startsWith('kill_lord_')) {
-        // Örn: kill_lord_Ahmet
-        final lordName = choice.setsFlag!.replaceFirst('kill_lord_', '');
+        flags.deathReason = dReason;
+      } else if (flagToSet == 'add_wife') {
+        _generateWife(event);
+      } else if (flagToSet == 'add_child') {
+        _generateChild();
+      } else if (flagToSet.startsWith('kill_lord_')) {
+        final lordName = flagToSet.replaceFirst('kill_lord_', '');
         for (var lord in LordFaction.values) {
           if (lord.name == lordName) {
             flags.deadLords.add(lord);
@@ -275,24 +333,26 @@ class GameManager {
         }
       }
     }
-    if (choice.clearsFlag != null) flags.clear(choice.clearsFlag!);
+    
+    if (!lastChoiceFailed && choice.clearsFlag != null) flags.clear(choice.clearsFlag!);
 
     // setsFlag2 — yardımcı flag (chain_ mantığı uygulanmaz)
     if (choice.setsFlag2 != null) {
       flags.set(choice.setsFlag2!);
       if (choice.setsFlag2 == 'add_wife') {
-        flags.wives.add(Wife(id: const Uuid().v4(), isim: _pick(_kadinIsimleri), kaynak: 'generic'));
+        _generateWife(event);
       } else if (choice.setsFlag2 == 'add_child') {
-        flags.children.add(Child(id: const Uuid().v4(), isim: _pick(_cocukIsimleri), anneId: flags.wives.isNotEmpty ? flags.wives.last.id : 'bilinmiyor', dogumYili: currentYear));
+        _generateChild();
       }
     }
 
     // Aktif zincir yönetimi
     if (choice.setsFlag != null && choice.setsFlag!.startsWith('chain_')) {
-      flags.activeChain = choice.setsFlag;
+      flags.activeChain = choice.setsFlag!.replaceFirst('chain_', '');
     }
     if (choice.clearsFlag != null && choice.clearsFlag!.startsWith('chain_')) {
-      if (flags.activeChain == choice.clearsFlag) flags.activeChain = null;
+      final chainToClear = choice.clearsFlag!.replaceFirst('chain_', '');
+      if (flags.activeChain == chainToClear) flags.activeChain = null;
     }
 
     // Event tamamlandı (Eğer generic değilse)
@@ -306,58 +366,265 @@ class GameManager {
       _currentIndex++;
     } else {
       // Post-finale: havuzu yeniden filtrele, 1 yaş ilerle
-      if (flags.activeChain == null) player.age++;
+      if (flags.activeChain == null) {
+        player.age++;
+        currentYear = birthYear + player.age;
+        currentMonth = 1;
+        currentDay = 1;
+      }
       _rebuildPostFinalePool();
       _postFinaleEventCount++;
       if (_postFinaleEventCount % 3 == 0) _worldTick();
     }
+
+    // Auto-save
+    SaveLoadService.saveGame(this);
+  }
+
+  void _generateWife(GameEvent event) {
+    final faction = flags.chosenLord;
+    final namePool = (faction != null && _lordWifeNames.containsKey(faction))
+        ? _lordWifeNames[faction]!
+        : _kadinIsimleriGeneric;
+    
+    final name = _pick(namePool);
+    // Kaynak tespiti (event id'sinden veya varsayılan)
+    String source = 'soylu';
+    if (event.id.contains('tuccar')) source = 'tuccar';
+    else if (event.id.contains('kral')) source = 'kral_kizi';
+    else if (event.id.contains('koy')) source = 'koylu';
+
+    final wife = Wife(
+      id: const Uuid().v4(),
+      isim: name,
+      kaynak: source,
+      dogurganlik: _rng.nextInt(101),
+      sadakat: 50 + _rng.nextInt(51), // Başlangıç sadakati 50-100
+      zeka: _rng.nextInt(81),
+      hirs: _rng.nextInt(71),
+      karakter: _pick(['sessiz', 'guclu', 'hesapci', 'duygusal', 'kibirli', 'sadik']),
+    );
+    flags.wives.add(wife);
+    flags.sessionWifeName = wife.isim; // Template çözümü için
+  }
+
+  void _generateChild() {
+    if (flags.wives.isEmpty) return;
+    final mother = flags.wives.last;
+    
+    final name = _pick(_cocukIsimleriGeneric);
+    
+    // Miras Stat Hesaplaması (Miras Sistemi)
+    // child.stat = mother.stat * 0.4 + player.stat * 0.35 + random(25%)
+    final childStats = <String, int>{};
+    for (var entry in player.statMap.entries) {
+      final motherStat = _getMotherStat(mother, entry.key);
+      final playerStat = entry.value;
+      
+      double base = (motherStat * 0.4) + (playerStat * 0.35);
+      int randomBonus = _rng.nextInt(26); // %25'e kadar bonus
+      childStats[entry.key] = (base + randomBonus).round();
+    }
+
+    final child = Child(
+      id: const Uuid().v4(),
+      isim: name,
+      anneId: mother.id,
+      dogumYili: currentYear,
+      statlar: childStats,
+      karakter: _pick(['savasci', 'diplomat', 'tuccar', 'bilge', 'asi']),
+    );
+    flags.children.add(child);
+  }
+
+  int _getMotherStat(Wife mother, String statKey) {
+    // Anne zekası ve hırsı bazı statları etkiler, diğerleri ortalama
+    if (statKey == 'kurnazlik' || statKey == 'politik' || statKey == 'ikna') return mother.zeka;
+    if (statKey == 'hirs' || statKey == 'zalimlik') return mother.hirs;
+    return 40; // Ortalama diğer statlar
   }
 
   // ── DÜNYA DURUMU TURU ────────────────────────────────────────────────────
+
+  String _warKey(LordFaction a, LordFaction b) {
+    final sorted = [a.name, b.name]..sort();
+    return '${sorted[0]}_vs_${sorted[1]}';
+  }
+
+  String _allyKey(LordFaction a, LordFaction b) {
+    final sorted = [a.name, b.name]..sort();
+    return '${sorted[0]}_ally_${sorted[1]}';
+  }
+
+  List<LordFaction> get _livingLords => LordFaction.values
+      .where((l) => !flags.deadLords.contains(l))
+      .toList();
+
+  void _killLord(LordFaction lord, String sebep) {
+    if (flags.deadLords.contains(lord)) return;
+    flags.deadLords.add(lord);
+    // Ölü lordun savaşlarını temizle
+    flags.activeWars.removeWhere((k, _) => k.contains(lord.name));
+    flags.alliances.removeWhere((k) => k.contains(lord.name));
+    worldNews.add('💀 ${lord.displayName} $sebep nedeniyle hayatını kaybetti.');
+    if (flags.chosenLord == lord) flags.set('lord_oldu');
+  }
+
+  void _resolveWar(String key, {required LordFaction winner, required LordFaction loser}) {
+    flags.activeWars.remove(key);
+    // Toprak transferi
+    final loserToprak = flags.lordToprak[loser] ?? 0;
+    if (loserToprak > 0) {
+      flags.lordToprak[loser] = loserToprak - 1;
+      flags.lordToprak[winner] = (flags.lordToprak[winner] ?? 3) + 1;
+    }
+    flags.lordGuc[winner] = ((flags.lordGuc[winner] ?? 50) + 10).clamp(0, 100);
+    flags.lordGuc[loser]  = ((flags.lordGuc[loser]  ?? 50) - 15).clamp(0, 100);
+    worldNews.add('⚔ ${winner.displayName} savaşı kazandı! ${loser.displayName} toprak kaybetti.');
+    // Oyuncunun lorduna dair kalıcı flaglar
+    if (flags.chosenLord == winner) flags.set('lord_won_war');
+    if (flags.chosenLord == loser)  flags.set('lord_lost_war');
+  }
+
+  void _tickActiveWars() {
+    for (final key in flags.activeWars.keys.toList()) {
+      final parts = key.split('_vs_');
+      if (parts.length != 2) { flags.activeWars.remove(key); continue; }
+
+      LordFaction? aFac, bFac;
+      try {
+        aFac = LordFaction.values.firstWhere((l) => l.name == parts[0]);
+        bFac = LordFaction.values.firstWhere((l) => l.name == parts[1]);
+      } catch (_) { flags.activeWars.remove(key); continue; }
+
+      if (flags.deadLords.contains(aFac) || flags.deadLords.contains(bFac)) {
+        flags.activeWars.remove(key); continue;
+      }
+
+      // Her tur hasar
+      final aDmg = _rng.nextInt(18) + 7;
+      final bDmg = _rng.nextInt(18) + 7;
+      flags.lordSaglik[aFac] = ((flags.lordSaglik[aFac] ?? 100) - bDmg).clamp(0, 100);
+      flags.lordSaglik[bFac] = ((flags.lordSaglik[bFac] ?? 100) - aDmg).clamp(0, 100);
+
+      if ((flags.lordSaglik[aFac] ?? 0) <= 0) {
+        _killLord(aFac, 'savaş');
+        _resolveWar(key, winner: bFac, loser: aFac);
+        return;
+      }
+      if ((flags.lordSaglik[bFac] ?? 0) <= 0) {
+        _killLord(bFac, 'savaş');
+        _resolveWar(key, winner: aFac, loser: bFac);
+        return;
+      }
+
+      flags.activeWars[key] = (flags.activeWars[key]! - 1);
+      if (flags.activeWars[key]! <= 0) {
+        // Tur bitti — güce göre kazan
+        final aScore = (flags.lordGuc[aFac] ?? 50) + (flags.lordSaglik[aFac] ?? 50);
+        final bScore = (flags.lordGuc[bFac] ?? 50) + (flags.lordSaglik[bFac] ?? 50);
+        final winner = aScore >= bScore ? aFac : bFac;
+        final loser  = aScore >= bScore ? bFac : aFac;
+        _resolveWar(key, winner: winner, loser: loser);
+      }
+    }
+  }
+
+  void _tryDeclareWar() {
+    final living = _livingLords..shuffle(_rng);
+    // Sadece coğrafi komşular savaşabilir
+    for (final attacker in living) {
+      final targets = attacker.neighbors
+          .where((n) => !flags.deadLords.contains(n))
+          .where((n) => !flags.activeWars.containsKey(_warKey(attacker, n)))
+          .where((n) => !flags.alliances.contains(_allyKey(attacker, n)))
+          .toList()..shuffle(_rng);
+      if (targets.isEmpty) continue;
+      final defender = targets.first;
+      final warKey = _warKey(attacker, defender);
+      flags.activeWars[warKey] = _rng.nextInt(3) + 2;
+      worldNews.add('⚔ ${attacker.displayName} ile ${defender.displayName} arasında savaş ilan edildi!');
+      if (flags.chosenLord == attacker || flags.chosenLord == defender) {
+        flags.set('world_lord_at_war');
+      }
+      return;
+    }
+  }
+
+  void _tryFormAlliance() {
+    final living = _livingLords..shuffle(_rng);
+    // Sadece komşular ittifak kurar
+    for (final a in living) {
+      final candidates = a.neighbors
+          .where((n) => !flags.deadLords.contains(n))
+          .where((n) => !flags.alliances.contains(_allyKey(a, n)))
+          .where((n) => !flags.activeWars.containsKey(_warKey(a, n)))
+          .toList()..shuffle(_rng);
+      if (candidates.isEmpty) continue;
+      final b = candidates.first;
+      final allyKey = _allyKey(a, b);
+      flags.alliances.add(allyKey);
+      worldNews.add('🤝 ${a.displayName} ile ${b.displayName} ittifak kurdu.');
+      if (flags.chosenLord == a || flags.chosenLord == b) {
+        flags.set('world_lord_new_alliance');
+      }
+    }
+  }
+
+  void _setTransientWorldFlags() {
+    // Önceki geçici flagları temizle, sonra yeniden hesapla
+    flags.allFlags.removeWhere((f) => f.startsWith('world_'));
+
+    if (flags.activeWars.isNotEmpty) flags.set('world_war_active');
+    if (flags.deadLords.length >= 3)  flags.set('world_multiple_lords_dead');
+    if (flags.deadLords.length >= 5)  flags.set('world_kita_cokuyor');
+
+    final myLord = flags.chosenLord;
+    if (myLord != null) {
+      if ((flags.lordGuc[myLord] ?? 50) >= 70) flags.set('world_lord_strong');
+      if ((flags.lordGuc[myLord] ?? 50) <= 25) flags.set('world_lord_weak');
+      if ((flags.lordToprak[myLord] ?? 3) >= 6) flags.set('world_lord_expanding');
+      // Lordun aktif savaşta olup olmadığı
+      final inWar = flags.activeWars.keys.any((k) => k.contains(myLord.name));
+      if (inWar) flags.set('world_lord_at_war');
+    }
+  }
+
   void _worldTick() {
+    // 1. Geçici dünya flaglarını sıfırla
+    flags.allFlags.removeWhere((f) => f.startsWith('world_'));
+
+    // 2. Doğal yıpranma (yavaş)
     for (final lord in LordFaction.values) {
       if (flags.deadLords.contains(lord)) continue;
-
-      final dmg = _rng.nextInt(3) + 1;
-      final newHp = (flags.lordSaglik[lord]! - dmg).clamp(0, 100);
-      flags.lordSaglik[lord] = newHp;
-
-      if (newHp <= 0) {
-        flags.deadLords.add(lord);
-        worldNews.add('${lord.displayName} artık bu dünyada değil.');
+      if (_rng.nextDouble() < 0.25) {
+        flags.lordSaglik[lord] = ((flags.lordSaglik[lord] ?? 100) - 1).clamp(0, 100);
+        if ((flags.lordSaglik[lord] ?? 0) <= 0) _killLord(lord, 'yaşlılık');
       }
     }
 
-    // %15 ihtimalle lord savaşı
-    if (_rng.nextDouble() < 0.15) {
-      final living = LordFaction.values
-          .where((l) => !flags.deadLords.contains(l))
-          .toList();
-      if (living.length >= 2) {
-        living.shuffle(_rng);
-        final saldiran = living[0];
-        final hedef    = living[1];
+    // 3. Aktif savaşları ilerlet
+    _tickActiveWars();
 
-        flags.lordGuc[saldiran] =
-            (flags.lordGuc[saldiran]! - _rng.nextInt(10) - 5).clamp(0, 100);
-        final yeniHp =
-            (flags.lordSaglik[hedef]! - _rng.nextInt(20) - 10).clamp(0, 100);
-        flags.lordSaglik[hedef] = yeniHp;
+    // 4. %15 ihtimalle yeni savaş ilan (max 2 eş zamanlı)
+    if (flags.activeWars.length < 2 && _rng.nextDouble() < 0.15) _tryDeclareWar();
 
-        worldNews.add('${saldiran.displayName} ile ${hedef.displayName} arasında çatışma!');
+    // 5. %8 ihtimalle ittifak
+    if (_rng.nextDouble() < 0.08) _tryFormAlliance();
 
-        if (yeniHp <= 0) {
-          flags.deadLords.add(hedef);
-          worldNews.add('${hedef.displayName} savaşta hayatını kaybetti!');
-        }
-      }
-    }
+    // 6. Geçici dünya flaglarını güncelle
+    _setTransientWorldFlags();
   }
 
   void resetGame() {
     player.statMap.updateAll((key, value) => 0);
     player.age = 0;
+    player.overrideRutbe = null;
     
+    currentYear = 33;
+    currentMonth = 1;
+    currentDay = 1;
+
     flags.phase = GamePhase.prefinale;
     flags.chosenLord = null;
     flags.prestige = 0;
@@ -375,7 +642,16 @@ class GameManager {
     worldNews.clear();
 
     _buildPreFinaleEvents();
+    
+    // Doğum yılını yeniden hesapla
+    if (_events.isNotEmpty) {
+      birthYear = 33 - _events.first.triggerAge;
+    }
+    
+    // Auto-save reset
+    SaveLoadService.saveGame(this);
   }
+
 
   // ── LORD EŞLEŞTİRME (finale için) ───────────────────────────────────────
   /// Player'ın top 2 stat'ına göre eşleşen lordları döndürür.

@@ -22,6 +22,32 @@ class Wife {
     this.karakter = 'sadik',
     this.hayatta = true,
   });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'isim': isim,
+        'kaynak': kaynak,
+        'babaIsmi': babaIsmi,
+        'dogurganlik': dogurganlik,
+        'sadakat': sadakat,
+        'zeka': zeka,
+        'hirs': hirs,
+        'karakter': karakter,
+        'hayatta': hayatta,
+      };
+
+  factory Wife.fromJson(Map<String, dynamic> json) => Wife(
+        id: json['id'],
+        isim: json['isim'],
+        kaynak: json['kaynak'],
+        babaIsmi: json['babaIsmi'],
+        dogurganlik: json['dogurganlik'] ?? 50,
+        sadakat: json['sadakat'] ?? 50,
+        zeka: json['zeka'] ?? 50,
+        hirs: json['hirs'] ?? 50,
+        karakter: json['karakter'] ?? 'sadik',
+        hayatta: json['hayatta'] ?? true,
+      );
 }
 
 class Child {
@@ -50,4 +76,26 @@ class Child {
           'acimasizlik': 0, 'hirs': 0, 'politik': 0,
           'ikna': 0, 'kaos': 0,
         };
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'isim': isim,
+        'anneId': anneId,
+        'dogumYili': dogumYili,
+        'hayatta': hayatta,
+        'gizli': gizli,
+        'statlar': statlar,
+        'karakter': karakter,
+      };
+
+  factory Child.fromJson(Map<String, dynamic> json) => Child(
+        id: json['id'],
+        isim: json['isim'],
+        anneId: json['anneId'],
+        dogumYili: json['dogumYili'],
+        hayatta: json['hayatta'] ?? true,
+        gizli: json['gizli'] ?? false,
+        statlar: Map<String, int>.from(json['statlar'] ?? {}),
+        karakter: json['karakter'] ?? 'savasci',
+      );
 }

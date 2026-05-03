@@ -14,6 +14,12 @@ class Choice {
   final Map<String, int>? reqStats; // Minimum stat gereksinimleri (örn: {'kurnazlik': 4})
   final Map<String, int>? maxStats; // Maksimum stat sınırı (örn: {'yigitlik': 6} -> yiğitlik 7 ise seçemez)
   final String? outcomeText; // Seçim sonrası gösterilecek hikaye/sonuç metni
+  final String? deathReason; // Ölüm sebebi (infaz, giyotin vb.)
+  
+  final double? successChance; 
+  final String? failOutcomeText;
+  final String? failDeathReason;
+  final String? failSetsFlag;
 
   const Choice({
     required this.textVariations,
@@ -28,6 +34,11 @@ class Choice {
     this.reqStats,
     this.maxStats,
     this.outcomeText,
+    this.deathReason,
+    this.successChance, // 0.0 ile 1.0 arası başarı ihtimali
+    this.failOutcomeText,
+    this.failDeathReason,
+    this.failSetsFlag,
   });
 
   String randomText() =>

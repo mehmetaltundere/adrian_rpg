@@ -85,4 +85,46 @@ class Player {
       ..sort((a, b) => b.value.compareTo(a.value));
     return sorted.take(2).map((e) => e.key).toList();
   }
+
+  Map<String, dynamic> toJson() => {
+        'age': age,
+        'guc': guc,
+        'yigitlik': yigitlik,
+        'kurnazlik': kurnazlik,
+        'dayaniklilik': dayaniklilik,
+        'onur': onur,
+        'vahset': vahset,
+        'liderlik': liderlik,
+        'sadakat': sadakat,
+        'zalimlik': zalimlik,
+        'acimasizlik': acimasizlik,
+        'hirs': hirs,
+        'politik': politik,
+        'ikna': ikna,
+        'kaos': kaos,
+        'prestige': prestige,
+        'overrideRutbe': overrideRutbe,
+      };
+
+  factory Player.fromJson(Map<String, dynamic> json) {
+    final p = Player();
+    p.age = json['age'] ?? 7;
+    p.guc = json['guc'] ?? 0;
+    p.yigitlik = json['yigitlik'] ?? 0;
+    p.kurnazlik = json['kurnazlik'] ?? 0;
+    p.dayaniklilik = json['dayaniklilik'] ?? 0;
+    p.onur = json['onur'] ?? 0;
+    p.vahset = json['vahset'] ?? 0;
+    p.liderlik = json['liderlik'] ?? 0;
+    p.sadakat = json['sadakat'] ?? 0;
+    p.zalimlik = json['zalimlik'] ?? 0;
+    p.acimasizlik = json['acimasizlik'] ?? 0;
+    p.hirs = json['hirs'] ?? 0;
+    p.politik = json['politik'] ?? 0;
+    p.ikna = json['ikna'] ?? 0;
+    p.kaos = json['kaos'] ?? 0;
+    p.prestige = json['prestige'] ?? 0;
+    p.overrideRutbe = json['overrideRutbe'];
+    return p;
+  }
 }

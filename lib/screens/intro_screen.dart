@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'game_screen.dart';
+import '../services/audio_service.dart';
 
 const _introText =
     'Adrian Kıtası güneşe hasret. Toprak, yıllardır yağan yağmurdan değil, dökülen kandan çamurlaşmış durumda.\n\n'
@@ -74,6 +75,9 @@ class _IntroScreenState extends State<IntroScreen>
     _candleAnim = CurvedAnimation(parent: _candleCtrl, curve: Curves.easeInOut);
 
     _timer = Timer.periodic(const Duration(milliseconds: 20), _tick);
+
+    // BGM Başlat
+    AudioService().playBGM('audio/bgm.mp3');
   }
 
   void _tick(Timer t) {

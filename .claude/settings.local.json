@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(dart analyze *)"
+      "Bash(dart analyze *)",
+      "PowerShell(cd \"C:\\\\Users\\\\ROG\\\\nyp_proje\\\\adrian_rpg\"; Select-String -Path \"lib\\\\data\\\\post_finale_events.dart\" -Pattern \"p1_kizilsafak|p1_ordu_hastalik|p1_ahmet_teklifi|p1_ticaret|chainGroup: 'ticaret\" | ForEach-Object { $_.LineNumber.ToString\\(\\) + \": \" + $_.Line.Trim\\(\\) })",
+      "PowerShell(flutter analyze *)"
     ]
   }
 }

@@ -52,6 +52,19 @@ extension LordFactionX on LordFaction {
     }
   }
 
+  // Coğrafi komşular (savaş sadece komşular arası)
+  Set<LordFaction> get neighbors {
+    switch (this) {
+      case LordFaction.yigitKralKatili:    return {LordFaction.musakkaan, LordFaction.kankusturanEmir, LordFaction.deliMehmet};
+      case LordFaction.musakkaan:          return {LordFaction.yigitKralKatili, LordFaction.kankusturanEmir, LordFaction.gonulcelenAhmet};
+      case LordFaction.kankusturanEmir:    return {LordFaction.musakkaan, LordFaction.yigitKralKatili, LordFaction.deliMehmet, LordFaction.demirYurekOsmaniye, LordFaction.gonulcelenAhmet};
+      case LordFaction.gonulcelenAhmet:    return {LordFaction.musakkaan, LordFaction.kankusturanEmir, LordFaction.demirYurekOsmaniye};
+      case LordFaction.deliMehmet:         return {LordFaction.yigitKralKatili, LordFaction.kankusturanEmir, LordFaction.demirYurekOsmaniye, LordFaction.kizilSafakUgur};
+      case LordFaction.kizilSafakUgur:     return {LordFaction.deliMehmet};
+      case LordFaction.demirYurekOsmaniye: return {LordFaction.gonulcelenAhmet, LordFaction.kankusturanEmir, LordFaction.deliMehmet};
+    }
+  }
+
   // Hangi stat'larla eşleşiyor
   Set<String> get matchStats {
     switch (this) {
@@ -82,6 +95,30 @@ extension LordFactionX on LordFaction {
         return 'Eski kraliyet arması kazınmış bir general yaklaştı. "Kızıl Şafak sana onurdan bahsediyor... zırvalık! $reason\'ın var, ama bunun ötesinde irade var sende. Yiğit Lordumuza katıl, bu kıtadan zayıfların kökünü kazıyalım."';
       case LordFaction.kankusturanEmir:
         return 'Siyah zırhlı bir adam sessizce öne çıktı. Konuşmadan baktı. Sonra tek kelime söyledi. "$reason. Emir bunu biliyor. Siyah sancak altında yer var sana. Gel."';
+    }
+  }
+
+  String get deathFlavor {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Vahşi bir kış ayininde kurtlara yem edildin.';
+      case LordFaction.kizilSafakUgur:       return 'Şafak vakti, güneşin ilk ışıkları altında çarmıha gerilerek ölüme terk edildin.';
+      case LordFaction.demirYurekOsmaniye:   return 'Dağ geçidinde bir kayaya zincirlendin ve üzerine kızgın çelik dökülerek heykelin yapıldı.';
+      case LordFaction.gonulcelenAhmet:      return 'Ziyafet masasında, tatlı şarabına karıştırılan ipek kadar pürüzsüz bir zehirle son nefesini verdin.';
+      case LordFaction.deliMehmet:           return 'Dev bir sapanla kale surlarından boşluğa fırlatıldın. Kahkahası hâlâ kulaklarında...';
+      case LordFaction.yigitKralKatili:      return 'Meydandaki giyotinde, halkın sessiz bakışları altında kellen gövden ayrıldı.';
+      case LordFaction.kankusturanEmir:      return 'Şehrin en yüksek kulesinin önünde bir kazığa oturtuldun ve günlerce kan kusarak can verdin.';
+    }
+  }
+
+  String get personalityPrefix {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Vahşi bir hırıltıyla;';
+      case LordFaction.kizilSafakUgur:       return 'Kutsal bir ciddiyetle;';
+      case LordFaction.demirYurekOsmaniye:   return 'Çelik gibi sert bir sesle;';
+      case LordFaction.gonulcelenAhmet:      return 'Yüzünde sahte bir tebessümle;';
+      case LordFaction.deliMehmet:           return 'Anlamsız bir kahkaha atarak;';
+      case LordFaction.yigitKralKatili:      return 'Sinsi bir fısıltıyla;';
+      case LordFaction.kankusturanEmir:      return 'Ölümcül bir sessizliğin ardından;';
     }
   }
 }

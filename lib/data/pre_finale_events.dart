@@ -92,7 +92,6 @@ List<GameEvent> buildPreFinaleEvents() => [
         textVariations: ['Olayı öyle anlattın ki {tacir}, vitrinin zaten çürük olduğuna ikna oldu.'],
         statEffects: {'politik': 2, 'ikna': 1},
         statLabel: 'Politik +2 · İkna +1',
-        reqStats: {'kurnazlik': 1},
         outcomeText: '"Amca, o cam çoktan çatlamıştı! Rüzgardan bile kırılırdı!" dedin. {tacir} bir an düşündü. Ardından diğer çocuklara döndü, onlar da başlarını salladı.\n\n{tacir} homurdanarak içeri girdi. Sen sırıtarak uzaklaştın.\n\nKimse ceza almadı. Ama sen bir şey öğrendin: Doğru kelimeler, doğru anda söylenirse her kapıyı açar.',
       ),
       Choice(
@@ -236,32 +235,46 @@ List<GameEvent> buildPreFinaleEvents() => [
   GameEvent(
     id: 'pre_finale_arena_1',
     triggerAge: 20, baseAge: 20,
-    title: 'Kader Arenası - İlk Kan',
+    title: 'Kader Arenası — İlk Kan',
     questionVariations: [
-      '''Başkent arenası bu kadar dolduğunda duvarlar titrerdi. Tüm kıtanın lordları tribünlerde. Kum üstünde binlerce gözün ağırlığı var.
+      '''Başkent arenasının kapıları açıldığında güneş tam tepedeydi.
 
-Bugün adını kıtaya kazıyacaksın. Kapılar büyük bir gıcırtıyla açıldı!
+Tribünler tıklım tıklım doluydu. Kıtanın yedi lordu ayrı localarında oturmuş, gözlerini sana dikmişti. Bugün bu arenadan çıkan isim, bir sonraki ordunun çekirdeğini oluşturacaktı.
 
-Karşında zincirlerinden yeni boşanmış, gözleri dönmüş vahşi bir dağ kaplanı var. Hayvan kükreyerek üzerine atılıyor!''',
+Kum sıcak, hava ağırdı. Karşı kapı gıcırdadı — zincirlerini yeni kırmış, gözleri kan çanağına dönmüş bir dağ kaplanı dışarı fırladı. Seyirciler tek nefeste ayağa kalktı.
+
+Hayvan sana baktı. Sen de ona. Kaplan hücum etti.''',
     ],
     choices: [
       Choice(
-        textVariations: ['Ağır zırhına ve gücüne güvenip kaplanı havada karşıladın ve onu yere çaldın.'],
+        textVariations: [
+          'Yere çöktün, son anda ayağa fırlayıp kaplanı havada karşıladın — ağırlığını ona yükleyerek yere çaldın.',
+          'Adım atmadın. Hayvan yaklaşırken mızrağını tuttu, hamlesiyle kendi hızına yenik düştü.',
+        ],
         statEffects: {'guc': 3, 'vahset': 2},
-        statLabel: 'Güç +3 · Vahşet +2',
+        statLabel: 'Güç/Vahşet',
         prestigeEffect: 5,
+        outcomeText: 'Kaplan yere çakıldığında tribünler gürledi. Kanın tadını henüz almıştın. Lordların gözleri hâlâ sende.',
       ),
       Choice(
-        textVariations: ['Kaplan havadayken yana doğru yuvarlanıp kılıcını onun zayıf karnına sapladın.'],
+        textVariations: [
+          'Yana kaydın, kaplanın pençesi seni sıyırdı — tam o an kılıcın karnına saplandı.',
+          'Hız senin alanındı. Hayvan dönerken sen çoktan arkasındaydın.',
+        ],
         statEffects: {'ikna': 3, 'kurnazlik': 2},
-        statLabel: 'İkna +3 · Kurnazlık +2',
+        statLabel: 'İkna/Kurnazlık',
         prestigeEffect: 5,
+        outcomeText: 'Kaplan senin nerede olduğunu hiç anlayamadı. Seyirciler önce şaşırdı, sonra çılgına döndü.',
       ),
       Choice(
-        textVariations: ['Geri çekilip mızrağını kuma sapladın. Hayvan kendi ivmesiyle mızrağına geçerek can verdi.'],
+        textVariations: [
+          'Geri çekilip mızrağı kuma saplanmış bıraktın. Kaplan kendi hızıyla mızrağa geçti.',
+          'İki adım geri attın. Hayvana bir yol açtın — sonunu o seçti.',
+        ],
         statEffects: {'politik': 3, 'dayaniklilik': 2},
-        statLabel: 'Politik +3 · Dayanıklılık +2',
+        statLabel: 'Politik/Dayanıklılık',
         prestigeEffect: 5,
+        outcomeText: 'Kan dökmeden kazandın. Ama bazı lordlar tribünde kaşlarını çattı. "Soğukkanlı mı, yoksa korkak mı?" diye soruyorlardı.',
       ),
     ],
     priority: 100,
@@ -270,30 +283,46 @@ Karşında zincirlerinden yeni boşanmış, gözleri dönmüş vahşi bir dağ k
   GameEvent(
     id: 'pre_finale_arena_2',
     triggerAge: 20, baseAge: 20,
-    title: 'Kader Arenası - Çelik Çeliğe',
+    title: 'Kader Arenası — Demir Cellat',
     questionVariations: [
-      '''Kaplanın cesedi kumdan çekilmeden ikinci kapı açıldı. Bu sefer devasa baltasıyla "Kafatası" lakaplı bir cellat arenaya girdi.
+      '''Kaplanın kumu kızartacak vakti olmadı. İkinci kapı çoktan açılmıştı.
 
-Seyirciler çıldırıyor. Cellat ağır adımlarla üzerine yürürken baltasını kuma sürterek kıvılcımlar saçıyor.''',
+"Kafatası" — başka isim bilmiyordu kimse. Devasa baltasını kuma sürterek yürüyordu, her adımda zemin titriyordu. Üç yıl önce turnuvada sekiz şövalyeyi tek günde mahvetmişti.
+
+Baltasını omzuna koydu. Sana baktı. Sonra güldü — tek dişiyle.
+
+Seyirciler nefesini tuttu.''',
     ],
     choices: [
       Choice(
-        textVariations: ['"Gel bakalım!" diyerek doğrudan onun ağır baltasına kendi kılıcınla karşılık verdin.'],
+        textVariations: [
+          '"Gel bakalım!" — doğrudan karşıladın. Kılıcın baltayla buluştu, ellerinden ateş çıktı.',
+          'Geri adım atmadın. Darbesini kendi kılıcınla karşıladın, dirseklerine kadar uyuştu.',
+        ],
         statEffects: {'guc': 2, 'yigitlik': 3},
-        statLabel: 'Güç +2 · Yiğitlik +3',
+        statLabel: 'Güç/Yiğitlik',
         prestigeEffect: 5,
+        outcomeText: 'Balta senin kılıcını ikiye böldü — ama darbenin momentumuyla cellat ilerleyemedi. O an yüzüne yumruğu indirdin. Devrildi.',
       ),
       Choice(
-        textVariations: ['Onun ağır hareketlerini kullanarak etrafında dans ettin. Yorulana kadar bekleyip tek hamlede diz çöktürdün.'],
+        textVariations: [
+          'Etrafında döndün. Yavaş yavaş. Her hamlede bir adım kenara. Yorulsun diye.',
+          'Balta sallandıkça sen yoktun. Hava kesti, zemin kesti — sen yoktun.',
+        ],
         statEffects: {'kaos': 2, 'kurnazlik': 3},
-        statLabel: 'Kaos +2 · Kurnazlık +3',
+        statLabel: 'Kaos/Kurnazlık',
         prestigeEffect: 5,
+        outcomeText: 'Cellat elleri titreyene kadar bekledi. Balta bir kez daha sallandığında sen altındaydın — ve baldırının arkasına bir darbeydi o. Diz çöktü.',
       ),
       Choice(
-        textVariations: ['Arenadaki tozu havaya tekmeleyip gözünü kör ettin. Sonra arkasına geçip acımasızca işini bitirdin.'],
+        textVariations: [
+          'Eline bir avuç kum aldın. Hamlesi geldiğinde gözlerine savurdun.',
+          'Kumu tekmeledi, toz kör etti onu — gözünü ovuştururken sen çoktan arkasındaydın.',
+        ],
         statEffects: {'hirs': 2, 'acimasizlik': 3},
-        statLabel: 'Hırs +2 · Acımasızlık +3',
+        statLabel: 'Hırs/Acımasızlık',
         prestigeEffect: 5,
+        outcomeText: 'Cellat kör olmuştu. Arkasına geçip kolunu kıvırdın. Balta yere düştü. "Yeter" dedi tribünden gelen tek ses.',
       ),
     ],
     priority: 100,
@@ -302,31 +331,48 @@ Seyirciler çıldırıyor. Cellat ağır adımlarla üzerine yürürken baltası
   GameEvent(
     id: 'pre_finale_arena_3',
     triggerAge: 20, baseAge: 20,
-    title: 'Kader Arenası - Son Yüzleşme',
+    title: 'Kader Arenası — Son Yargı',
     questionVariations: [
-      '''İki rakibi de geçtin. Ama asıl sınav şimdi başlıyor. Kralın locasından siyah zırhlı bir şövalye indi.
-Elinde ne bir kalkan var ne de devasa bir silah. Sadece iki adet karanlık hançer.
+      '''İkisini de geçtin.
 
-Seyirciler sustu. Bu şövalye, kralın özel cellatlarından biri. Gözlerinin içine bakarak sessizce sana yaklaşıyor.''',
+Arenada sessizlik çöktü. Loca perdesi aralandı — siyah zırhlı bir adam indi. Elinde kalkan yoktu. Silahı yoktu. Sadece iki ince hançer. Yürümüyordu, süzülüyordu.
+
+Gözleri seni tarıyordu. Bu adam daha önce yüzlerce kişiyi öldürmüştü — ve hepsinin gözlerine bu şekilde bakmıştı.
+
+Yedi lord tribünlerde ayağa kalktı. Bunun sonucu onların kararını değiştirecekti.
+
+Şimdi sen kim olduğunu göstereceksin.''',
     ],
     choices: [
       Choice(
-        textVariations: ['Son bir kükremeyle var gücünle saldırdın. Hançerleri umursamadan onu omuzlayıp yere vurdun!'],
+        textVariations: [
+          'Kükreyerek saldırdın. Hançerlerden ikisi de vücuduna değdi — ama onu yere mıhladın.',
+          'Yorgunluk neydi bilmiyordun. Var gücünle üstüne atladın. Kanca gibi kavradın.',
+        ],
         statEffects: {'yigitlik': 3, 'liderlik': 2},
-        statLabel: 'Yiğitlik +3 · Liderlik +2',
+        statLabel: 'Yiğitlik/Liderlik',
         prestigeEffect: 10,
+        outcomeText: 'Kol kanadın kanadın. Ama adam yerde yatıyordu. Tribünler ayağa kalktı. Lordların bakışları değişmişti — artık sende bir şey görüyorlardı.',
       ),
       Choice(
-        textVariations: ['Gözlerini kıstın. Onun saldırı anını bekleyip hançerlerini bloklayarak ölümcül darbeyi indirdin!'],
+        textVariations: [
+          'Sakin kaldın. Bıçak salındıkça geriye çekildin. Tam anını bekledin — ve vurdun.',
+          'Hançerlerinden birini blokladın, diğerine bileğiyle saptırdın. Tek hamlede kendi silahı ona döndü.',
+        ],
         statEffects: {'sadakat': 3, 'onur': 2},
-        statLabel: 'Sadakat +3 · Onur +2',
+        statLabel: 'Sadakat/Onur',
         prestigeEffect: 10,
+        outcomeText: 'Herkes nefesini tutmuştu. Adam yere düşünce arenada garip bir sessizlik oldu. Sonra tribünler gürledi. Onurlu bir zaferdi.',
       ),
       Choice(
-        textVariations: ['Dövüşmek yerine maskesini düşürdün ve ona arenanın ortasında rezil olacağı bir yara vererek diz çöktürdün!'],
+        textVariations: [
+          'Dövüşmedin. Maskesini çektin — yüzü tribünlere döndü. Rezil edildi, diz çöktü.',
+          'Hançerinden birini yakaladın — onu değil, kolunu. Kıvırdın. Çığlık attı. Bıraktın.',
+        ],
         statEffects: {'zalimlik': 3, 'hirs': 2},
-        statLabel: 'Zalimlik +3 · Hırs +2',
+        statLabel: 'Zalimlik/Hırs',
         prestigeEffect: 10,
+        outcomeText: 'Adam yıkıldığında, bazı lordlar güldü. Bazıları suratını ekşitti. Ama hepsi aynı şeyi anlamıştı: Sen acımasızsın. Ve bu onlar için bir anlam taşıyor.',
       ),
     ],
     priority: 100,
