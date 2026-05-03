@@ -1026,6 +1026,19 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
                                 decoration: canSelect ? TextDecoration.none : TextDecoration.lineThrough,
                                 decorationColor: const Color(0xFF6A3030),
                               )),
+                          if (choice.statEffects.isNotEmpty || choice.prestigeEffect != 0 || choice.goldEffect != 0 || choice.tensionEffect != 0) ...[
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                ...choice.statEffects.entries.map((e) => _buildEffectChip(e.key.toUpperCase(), e.value)),
+                                if (choice.prestigeEffect != 0) _buildEffectChip('PRESTİJ', choice.prestigeEffect),
+                                if (choice.goldEffect != 0) _buildEffectChip('ALTIN', choice.goldEffect),
+                                if (choice.tensionEffect != 0) _buildEffectChip('TANSİYON', choice.tensionEffect),
+                              ],
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1150,6 +1163,28 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
           else
             const SizedBox(height: 80),
         ],
+      ),
+    );
+  }
+  Widget _buildEffectChip(String label, int value) {
+    final isPos = value > 0;
+    final color = isPos ? const Color(0xFF66BB6A) : const Color(0xFFEF5350);
+    final sign = isPos ? '+' : '';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        '$label $sign$value',
+        style: GoogleFonts.cinzel(
+          color: color,
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
       ),
     );
   }
