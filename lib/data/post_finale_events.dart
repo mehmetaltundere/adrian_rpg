@@ -2,6 +2,7 @@ import '../models/event.dart';
 import '../models/choice.dart';
 import '../models/game_flags.dart';
 import '../models/lord_faction.dart';
+import '../models/world_condition.dart';
 
 List<GameEvent> buildPostFinaleEvents() {
   return [
@@ -919,13 +920,18 @@ List<GameEvent> buildPostFinaleEvents() {
     GameEvent(
       id: 'p2_taht_krizi_baslangic',
       title: 'Tahtın Gölgesi',
-      triggerAge: 38,
-      baseAge: 38,
+      triggerAge: 36,
+      baseAge: 36,
       phaseOnly: GamePhase.phase2,
       priority: 300,
       questionVariations: [
-        'Kral ölüm döşeğinde. Veliaht Prens henüz çok genç ve zayıf. Saray koridorlarında fısıltılar artıyor: "Gerçek güç kimin elinde olmalı?"',
-        'Saray hekimi çıktı, başını salladı. Kral bu geceyi geçiremez. Prens on dört yaşında — bir çocuk. Lordlar sana bakıyor.',
+        '{lord_name} ölüm döşeğinde. Saray hekimi başını salladı: "Kurtaramayız." Veliaht henüz çok genç. Saray koridorlarında fısıltılar artıyor: "Gerçek güç kimin elinde olmalı?"',
+        'Saray hekimi çıktı, tek kelime söyledi: "{lord_name} bu geceyi geçiremez." Veliaht on dört yaşında — bir çocuk. Lordlar sana bakıyor.',
+        'Haberci çamurlu ve soluk soluğa kapıdan daldı: "{lord_name} savaş meydanında düştü. Düşman okları zırhını deldi." Tahtta boşluk açıldı — herkes sana bakıyor.',
+        'Saray hekimi titreyen sesle duyurdu: "{lord_name} zehirlendi. Şarabında bulundu." Katil henüz bilinmiyor. Prens tek başına, güç boşluğu için saatler var.',
+        'Gece yarısı çığlıklar saraya yayıldı. {lord_name} yatak odasında suikaste uğradı. Kim yaptığı belirsiz, herkes birbirinden şüpheli. Taht sahipsiz kaldı.',
+        '{lord_name} bu sabah uyanmadı. Hekim saatlerce içeride kaldı, sonra çıktı ve tek kelime söyledi: "Gitti." Yıllarca kıtayı elinde tuttu — şimdi kimin devri?',
+        'Av partisinden dönmeyen {lord_name}, akşamüstü yaralı bulundu. "Yaban domuzu saldırısı" dedi muhafızlar ama bakışlar birbirine kaçıyordu. Sabaha kadar yaşayamadı.',
       ],
       choices: [
         Choice(
@@ -1059,6 +1065,7 @@ List<GameEvent> buildPostFinaleEvents() {
           statLabel: 'Güç Pekiştirme',
           prestigeEffect: 15,
           clearsFlag: 'chain_throne_crisis',
+          setsFlag2: 'taht_krizi_atlati',
           outcomeText: 'Bu kargaşadan daha güçlü çıktın. İsmini herkes biliyor.',
         ),
         Choice(
@@ -1066,6 +1073,7 @@ List<GameEvent> buildPostFinaleEvents() {
           statEffects: {'onur': 1, 'dayaniklilik': 1},
           statLabel: 'Sakin Toparlanma',
           clearsFlag: 'chain_throne_crisis',
+          setsFlag2: 'taht_krizi_atlati',
           outcomeText: 'Geri adım attın ama yıkılmadın. Sabır da bir silah.',
         ),
         Choice(
@@ -1074,7 +1082,49 @@ List<GameEvent> buildPostFinaleEvents() {
           statLabel: 'Gölge Hamle',
           tensionEffect: 20,
           clearsFlag: 'chain_throne_crisis',
+          setsFlag2: 'taht_krizi_atlati',
           outcomeText: 'Resmi olarak kaybettin. Ama sarayın gölgesinde tohumlar ekiyorsun.',
+        ),
+      ],
+    ),
+
+    // Taht Krizi Sonrası — Oyun devam ediyor
+    GameEvent(
+      id: 'p2_taht_sonrasi',
+      title: 'Kargaşadan Sonra',
+      triggerAge: 39,
+      baseAge: 39,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'taht_krizi_atlati',
+      priority: 250,
+      questionVariations: [
+        'Kral değişti, saray değişti. Kan ve duman geride kaldı. Artık yeni bir düzen kuruluyor — senin bu düzendeki yerin ne?',
+        'Taht krizi kapandı. Kazananlar kazandı, kaybedenler kaybetti. Bu fırtınadan ne öğrendin — bundan sonra ne yapacaksın?',
+        'Kargaşa son buldu. Etrafına bak: bazıları yükselen gücünü görüyor, bazıları seni tehdit olarak değerlendiriyor. Adımın ne kadar büyüdüğünü şimdi anlıyorsun.',
+        'Cenaze dumanı dağıldı. Yeni hükümdar tahta oturdu. Herkes sana bakıyor: "Bu adamın bu kargaşadaki rolü neydi?" Cevabını hareketlerinle ver.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Yeni lidere yemin et, sadakatle saraya dön', 'Yeni düzende yerini sağlamlaştır'],
+          statEffects: {'sadakat': 2, 'liderlik': 1},
+          statLabel: 'Sadık Komutan',
+          prestigeEffect: 25,
+          outcomeText: 'Yeni liderin yanında yer aldın. Güvenilir ve güçlü biri olarak anıldın. Saray sana kapılarını açtı.',
+        ),
+        Choice(
+          textVariations: ['Kargaşayı fırsata çevir — toprak ve servet kazan', 'Kazandıklarını mülkle pekiştir'],
+          statEffects: {'politik': 2, 'hirs': 1},
+          statLabel: 'Pragmatik',
+          goldEffect: 2000,
+          prestigeEffect: 10,
+          outcomeText: 'Kargaşadan karlı çıktın. Yeni topraklar ve altınlar elde ettin. İsminden çok sesin duyuluyor artık.',
+        ),
+        Choice(
+          textVariations: ['Kimseye bağlanma — kendi gücünü kur', 'Saraya sırt çevir, bağımsız hareket et'],
+          statEffects: {'liderlik': 2, 'kaos': 1},
+          statLabel: 'Bağımsız Lord',
+          tensionEffect: 20,
+          outcomeText: 'Yeni liderle aranda mesafe girdi. Ama artık kimsenin kölesi değilsin. Kıtada kendi adını yazıyorsun.',
         ),
       ],
     ),
@@ -3780,6 +3830,7 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 25,
       baseAge: 25,
       phaseOnly: GamePhase.phase1,
+      requiresFlag: 'world_lord_at_war',
       priority: 20,
       questionVariations: [
         'Ulak soluk soluğa geldi: "{lord_name} yaraldı, ağır." Muharebede kılıç yemiş — sağ bacağı, sol kolu. Adamları komuta için sana bakıyor. Sen ne yaparsın?',
@@ -3824,6 +3875,7 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 26,
       baseAge: 26,
       phaseOnly: GamePhase.phase1,
+      requiresFlag: 'world_lord_at_war',
       priority: 25,
       questionVariations: [
         '{lord_name} dört bir yandan sıkıştırıldı. Müttefikleri birer birer kaçıyor, hazinesi eriyor. Bu düşüşü durdurabilecek tek kişi sen misin?',
@@ -3918,6 +3970,7 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 27,
       baseAge: 27,
       phaseOnly: GamePhase.phase1,
+      requiresFlag: 'world_lord_at_war',
       priority: 30,
       questionVariations: [
         '{lord_name} kış ortasında bir sefer emri verdi. Askerlerin donacak.',
@@ -5398,6 +5451,7 @@ List<GameEvent> buildPostFinaleEvents() {
       baseAge: 24,
       phaseOnly: GamePhase.phase1,
       lordOnly: LordFaction.musakkaan,
+      worldConditions: WorldConditions(factionAtWar: 'musakkaan'),
       priority: 50,
       questionVariations: [
         'Musakkaan karların önünde durdu. Düşman kalesi sisin içinde. "Bu kaleyi almalıyız. Nasıl?" Gözleri sana döndü.',
@@ -5495,6 +5549,7 @@ List<GameEvent> buildPostFinaleEvents() {
       baseAge: 25,
       phaseOnly: GamePhase.phase1,
       lordOnly: LordFaction.kizilSafakUgur,
+      worldConditions: WorldConditions(factionAtWar: 'kizilSafakUgur'),
       priority: 50,
       questionVariations: [
         '{lord_name} seni çadırına çağırdı: "Orduda köstebek var. Düşman hareketlerimizi biliyor. Bul onu."',
@@ -5692,6 +5747,7 @@ List<GameEvent> buildPostFinaleEvents() {
       baseAge: 24,
       phaseOnly: GamePhase.phase1,
       lordOnly: LordFaction.demirYurekOsmaniye,
+      worldConditions: WorldConditions(factionAtWar: 'demirYurekOsmaniye'),
       priority: 50,
       questionVariations: [
         '{lord_name} seni çağırdı: "Kuzey geçidinde bir birliğimiz mahsur kaldı. Düşman kuşatma kurmuş. Git ve kurtarmasını bil." Ne yapacaksın?',
@@ -5744,6 +5800,7 @@ List<GameEvent> buildPostFinaleEvents() {
       baseAge: 26,
       phaseOnly: GamePhase.phase1,
       lordOnly: LordFaction.yigitKralKatili,
+      worldConditions: WorldConditions(factionAtWar: 'yigitKralKatili'),
       priority: 50,
       questionVariations: [
         '{lord_name} masaya yumruk vurdu: "Sınırda bir lord güçleniyor. Onu bu topraklarda görmek istemiyorum. Git, kes." Nasıl yaklaşacaksın?',
@@ -5836,5 +5893,234 @@ List<GameEvent> buildPostFinaleEvents() {
         ),
       ],
     ),
+
+    // =========================================================================
+    // TAHT ELE GEÇİRİLDİ — KRAL İLANI (FAZ 2, requiresFlag: taht_ele_gecirildi)
+    // =========================================================================
+    GameEvent(
+      id: 'p2_kral_ilan',
+      title: 'Taht Senin',
+      triggerAge: 40,
+      baseAge: 40,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'taht_ele_gecirildi',
+      priority: 400,
+      questionVariations: [
+        'Kral öldü, taht krizi kapandı. Kıta yeni bir hükümdar bekliyor — ve o sen olabilirsin. Artık bu gerçekliği resmen kabul edecek misin?',
+        'Savaş bitti. Taht boş. Ordun arkanda, saray sana bakıyor. Kral olmaya karar verdin; bu an söz saatiydi.',
+        'Divan salonunda herkes susuyor. Taht senin için bırakıldı. Son adımı atacak mısın?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Tahta otur, Kral olduğunu ilan et', '"Bu kıtanın Kralı benim!" — Taca uzanırsın'],
+          statEffects: {},
+          statLabel: 'Kral İlanı',
+          setsFlag: 'make_king',
+          prestigeEffect: 100,
+          outcomeText: 'Taç başına kondu. Divan "Yaşasın Kral!" diye haykırdı. Artık {lord_name} değil — Sen kralsın.',
+        ),
+        Choice(
+          textVariations: ['Bir süre daha bekle, taht güvenceye alınsın', 'Gölgeden yönet, resmileştirme'],
+          statEffects: {'kurnazlik': 2, 'politik': 1},
+          statLabel: 'Gölge Güç',
+          prestigeEffect: 30,
+          outcomeText: 'Tahtı resmileştirmedin. Ama kim gerçek güç sahibi — herkes biliyor.',
+        ),
+        Choice(
+          textVariations: ['Prensi tahta çıkar, sen naip ol', 'Güç elde et ama altta kal'],
+          statEffects: {'sadakat': 2, 'liderlik': 1},
+          statLabel: 'Naip Olarak Kal',
+          prestigeEffect: 20,
+          outcomeText: 'Prens tahta çıktı. Ama her karar senden geçiyor. Naiplik ayrı bir güç.',
+        ),
+      ],
+    ),
+
+    // =========================================================================
+    // HİKAYE 1 (Yaş 52): PARÇALANAN KITA
+    // =========================================================================
+    GameEvent(
+      id: 'p4_h1_baslangic',
+      title: 'Parçalanan Kıta',
+      triggerAge: 52,
+      baseAge: 52,
+      phaseOnly: GamePhase.phase3,
+      priority: 500,
+      questionVariations: [
+        'Kışın en soğuk günü. Yüce Kral varissiz öldü. Kıta iç savaşa sürüklendi. Sen 52 yaşında, kıtanın en tecrübeli generalisin. Karargahına üç elçi geldi — her biri farklı bir geleceği temsil ediyor.',
+        'Buz gibi bir sabah. Yüce Kral son nefesini verdi, varis bırakmadan. Her lord kılıç çekiyor. Sen 52 yıllık tecrübeyle ortada duruyorsun — kime yeminini vereceksin?',
+        'Kral öldü. Varis yok. Kıta ateş topuna döndü. Kaos, düzen ve kendi taht iddian arasında seçim vakti.',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            'Kaos İttifakı\'nı destekle — Deli Mehmet ve Yiğit Kral Katili ile birleş',
+            'Kan ve ateş ile yeni dünya kur',
+          ],
+          statEffects: {},
+          statLabel: 'Kaos Yolu',
+          setsFlag: 'chain_h1',
+          setsFlag2: 'ittifak_kaos',
+          outcomeText: 'Mehmet\'in davulları çaldı. Kıta titredi. İttifakın kan üzerine kuruldu.',
+        ),
+        Choice(
+          textVariations: [
+            'Düzen İttifakı\'nı destekle — Gönülçelen Ahmet ve Kızıl Şafak Uğur ile birleş',
+            'Siyaset ve stratejiyle kıtayı toparla',
+          ],
+          statEffects: {},
+          statLabel: 'Düzen Yolu',
+          setsFlag: 'chain_h1',
+          setsFlag2: 'ittifak_duzen',
+          outcomeText: 'Ahmet mesajı mühürledi. Düzen ittifakı kuruldu — bedeli pahalı olacak.',
+        ),
+        Choice(
+          textVariations: [
+            'Herkesi reddet — Kendi tahtını ilan et!',
+            '"Bu kıtanın Kralı Ben olacağım!"',
+          ],
+          statEffects: {},
+          statLabel: 'Tek Başına',
+          setsFlag: 'chain_h1',
+          setsFlag2: 'kendi_tahtin',
+          outcomeText: 'Üç elçiyi geri gönderdhin. Tek başına bu kıtanın kaderini yazacaksın.',
+        ),
+      ],
+    ),
+
+    // H1 FAZ 2 — KAOS İTTİFAKI YOLU
+    GameEvent(
+      id: 'p4_h1_yanan_baskent',
+      title: 'Yanan Başkent',
+      triggerAge: 52,
+      baseAge: 52,
+      chainGroup: 'h1',
+      requiresFlag: 'ittifak_kaos',
+      priority: 400,
+      questionVariations: [
+        'Başkenti kuşattınız ve kazandınız. Deli Mehmet kılıcını havaya kaldırdı: "Eski dünyanın külleri olmadan yenisi kurulamaz!" Şehri yak emrini bekliyor. İçeride binlerce masum var.',
+        '"Yakalım!" Mehmet\'in gözleri parlıyor. Zafer senin, şehir senin — ama bu kararı sen vereceksin.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Şehri yakmaları için emir ver — eski dünya yıkılmalı', '"Mehmet haklı. Kül üzerine inşa ederiz."'],
+          statEffects: {},
+          statLabel: 'Kül Çağı',
+          setsFlag2: 'baskent_kul_oldu',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Alev alev yanan binalar altında binlerce can gitti. Kıtanın medeniyeti yüz yıl geriye döndü.',
+        ),
+        Choice(
+          textVariations: ['Mehmet\'i durdur — kılıcını boğazına daya', '"Bu şehir benim, kimse yakamaz!"'],
+          statEffects: {},
+          statLabel: 'Deliyi Bağlamak',
+          setsFlag2: 'kaosu_durdur',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Mehmet geri çekildi. Şehir kurtuldu. Ama müttefik olarak seni asla affetmeyecek.',
+        ),
+        Choice(
+          textVariations: ['Gardları düşmüşken müttefiklerini orada katlet — tüm güç sana kalsın', '"Şimdi! Hepsini vurun!"'],
+          statEffects: {},
+          statLabel: 'Kanlı İhanet',
+          setsFlag2: 'son_dakika_ihaneti',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Müttefiklerin kanı ellerine bulaştı. Ama tüm ordu artık senindir.',
+        ),
+      ],
+    ),
+
+    // H1 FAZ 2 — DÜZEN İTTİFAKI YOLU
+    GameEvent(
+      id: 'p4_h1_soguk_baris',
+      title: 'Soğuk Barış',
+      triggerAge: 52,
+      baseAge: 52,
+      chainGroup: 'h1',
+      requiresFlag: 'ittifak_duzen',
+      priority: 400,
+      questionVariations: [
+        'Savaşı taktikle kazandınız. Gönülçelen Ahmet masaya kanlı fermanı koydu: rakip tüm soylu aileler — çocuklar dahil — aynı gece öldürülecek. İmzayı sen atacaksın.',
+        '"Kökü kazınmadan barış olmaz." Ahmet\'in sesi soğuk. Ferman önünde. Kıtanın geleceği bu kararda.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Fermanı imzala — kökten temizlensin', '"Siyasi zorunluluk." Kalemi al.'],
+          statEffects: {},
+          statLabel: 'Kanlı Barış',
+          setsFlag2: 'soylu_katliami',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'O gece yüzlerce çocuk dahil soylu ailesi yok edildi. Kıta titredi — ama isyan kalmadı.',
+        ),
+        Choice(
+          textVariations: ['Fermanı imzala ama gece masumları gizlice kaçır', '"İmzalıyorum." — gece yarısı adamlarına gizli emir.'],
+          statEffects: {},
+          statLabel: "Geleceğin Umudu",
+          setsFlag2: 'masumlari_kacir',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Ahmet sabah temizlik raporunu aldı. Ama kaçan çocuklar güvende — yıllar sonra seni arayacaklar.',
+        ),
+        Choice(
+          textVariations: ['Ahmet\'i tutuklat — "Ben bebek katili değilim!"', '"Bu fermanı imzalamıyorum." Kılıcını çek.'],
+          statEffects: {},
+          statLabel: 'Parçalanan İttifak',
+          setsFlag2: 'ahmeti_tutukla',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'İttifak anında çöktü. Yeni bir savaş kapıda. Ama vicdanın temiz.',
+        ),
+      ],
+    ),
+
+    // H1 FAZ 2 — TEK BAŞINA YOLU
+    GameEvent(
+      id: 'p4_h1_dunyaya_karsi',
+      title: 'Dünyaya Karşı Tek Başına',
+      triggerAge: 52,
+      baseAge: 52,
+      chainGroup: 'h1',
+      requiresFlag: 'kendi_tahtin',
+      priority: 400,
+      questionVariations: [
+        'Kendi krallığını ilan ettin. Yedi lord birleşti. Ana kalen kuşatıldı, erzak bitti, surlar çatlıyor. Bu son an.',
+        'Tahtını ilan ettin. Tüm kıta üzerine geldi. Kalenin surları yıkılmak üzere — son kozunu oyna.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Yasaklı yeşil alev silahlarını kullan — orduları yak', '"Simyager! Fıçıları getir!"'],
+          statEffects: {},
+          statLabel: 'Yeşil Cehennem',
+          setsFlag2: 'yasak_silah',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Ordular yandı. Kuşatma bozuldu. Ama toprak yüzyıllarca zehirlendi.',
+        ),
+        Choice(
+          textVariations: ['Yedi lordun yedi şampiyonuna tek başına meydan oku', '"Hepsini tek tek vuracağım!" — Kapıyı aç.'],
+          statEffects: {},
+          statLabel: 'Efsanevi Düello',
+          setsFlag2: 'efsanevi_duello',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Kapıyı açtın. Kıta seyrediyor. Bu an senindir.',
+        ),
+        Choice(
+          textVariations: ['Kankusturan Emir ile karanlık pakt kur — ruhunu ve krallığının yarısını sat', '"Emir, seninle konuşmak istiyorum."'],
+          statEffects: {},
+          statLabel: "Gölgelerin Efendisi",
+          setsFlag2: 'karanlik_pakt',
+          clearsFlag: 'chain_h1',
+          outcomeText: 'Emir\'in siyah atlıları gece kuşatmayı dağıttı. Tahtın korundu. Ama Emir\'in kuklasısın artık.',
+        ),
+      ],
+    ),
+
+    // H1 FAZ 3 — 9 FİNAL
+    GameEvent(id: 'p4_h1_f_kul', title: 'Kül Çağı', triggerAge: 53, baseAge: 53, requiresFlag: 'baskent_kul_oldu', priority: 600, questionVariations: ['Başkent günlerce yandı. Milyonlarca masum hayatını kaybetti. Kıtanın medeniyeti yüz yıl geriye gitti. Kemiklerden bir taht kuruldu. Tarih seni ne diye anacak?'], choices: [Choice(textVariations: ['Kıyamet Getiren olarak tarihe geç'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Külden tahta oturdun. Tarih seni "Kıyamet Getiren" diye andı. Kan ve kül üzerine kurulu saltanat — sarsılmaz ama lanetli. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_deli', title: 'Deliyi Bağlamak', triggerAge: 53, baseAge: 53, requiresFlag: 'kaosu_durdur', priority: 600, questionVariations: ['Şehir kurtuldu. Deli Mehmet bunu asla unutmaz. Başkentin hakimi oldun ama yanında patlamaya hazır iki müttefik ile yaşıyorsun.'], choices: [Choice(textVariations: ['Bu gergin dengeyi yönet'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Şehri kurtardın. Müttefikler seni sevmiyor ama sana muhtaç. Baskı altında saltanat — zorlu ama onurlu. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_ihanet', title: 'Kanlı İhanet', triggerAge: 53, baseAge: 53, requiresFlag: 'son_dakika_ihaneti', priority: 600, questionVariations: ['Müttefikler kılıçtan geçirildi, tüm ordu sende. Kıtayı ihanet ve kan üzerine kazandın.'], choices: [Choice(textVariations: ['Kanla yazılan tarihi kabul et'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Tahtın ihanetten güçlü. Ama gölgen her zaman yanındaydı — kendi ordunun da bileceği bir sır. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_kanli_baris', title: 'Kanlı Barış', triggerAge: 53, baseAge: 53, requiresFlag: 'soylu_katliami', priority: 600, questionVariations: ['O gece yüzlerce masum can gitti. Elli yıl süren korkuya dayalı bir barış geldi. Demir yumrukla sarsılmaz hükümet.'], choices: [Choice(textVariations: ['Demirden barışı sürdür'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Masumların kanı üzerinde kurulu bir düzen. Sarsılmaz ama lekeli. Tarihin seni "Gaddar ama Kusursuz Kurucu" olarak yazdı. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_umut', title: "Geleceğin Umudu", triggerAge: 53, baseAge: 53, requiresFlag: 'masumlari_kacir', priority: 600, questionVariations: ['Çocuklar kurtuldu, Ahmet fark etmedi. Görünürde kanlı bir barışın mimarısın. Ama gerçekte umut tohumları ekttin.'], choices: [Choice(textVariations: ['Gizli mirasını koru'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Yıllar sonra kurtardığın çocuklar seni "Gizli Kurtarıcı" olarak buldu. Gerçek ortaya çıktı. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_parcalanan', title: 'Parçalanan İttifak', triggerAge: 53, baseAge: 53, requiresFlag: 'ahmeti_tutukla', priority: 600, questionVariations: ['İttifak bozuldu, yeni iç savaş başladı. Onurun lekesiz ama barış şansını kendi ellerinle yok ettin.'], choices: [Choice(textVariations: ['Onurunu taşıyarak savaş'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Ahmeti tutuklamak doğruydu. Bedeli yeni bir savaş oldu. Onurla başladı, onurla bitti. [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_yesil', title: 'Yeşil Cehennem', triggerAge: 53, baseAge: 53, requiresFlag: 'yasak_silah', priority: 600, questionVariations: ['Düşman eridi, kuşatma bitti. Ama toprak yüzyıllarca zehirlendi. "Deli Büyücü-Kral" olarak lanetlenirsin.'], choices: [Choice(textVariations: ['Lanetli zaferini kabul et'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Taht senin. Ama toprak çürüyor, halk seni lanetle anacak. Kazandın mı, kaybettin mi? [OYUN BİTTİ]')]),
+    GameEvent(id: 'p4_h1_f_duello', title: 'Efsanenin Doğuşu', triggerAge: 53, baseAge: 53, requiresFlag: 'efsanevi_duello', priority: 600, questionVariations: ['Beş şampiyonu öldürdün. Altıncı kılıcı göğsüne sapladı. Yere düşmedin — yedincinin üzerine yürüdün.'], choices: [Choice(textVariations: ['Son adımı at'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Yedinci kılıç kalp atışını durdurduğunda kıta derin bir sessizliğe büründü. Düşman lordlar heykel dikti, adın bin yıl şarkılarda yaşadı. [OYUN BİTTİ - Destansı Ölüm]')]),
+    GameEvent(id: 'p4_h1_f_golge', title: "Gölgelerin Efendisi", triggerAge: 53, baseAge: 53, requiresFlag: 'karanlik_pakt', priority: 600, questionVariations: ['Emir\'in ordusu seni kurtardı. Tahtında kalıyorsun ama her köşede siyah sancaklar var. Görünürde Kral, gerçekte Emir\'in kuklasısın.'], choices: [Choice(textVariations: ['Kuklalığı kabullen — ya da reddet'], statEffects: {}, statLabel: 'Oyun Sonu', setsFlag: 'isDead', deathReason: 'Altın kafes içinde kral. Emir gölgende seni yönetiyor. Tahtı korudun ama ruhunu sattın. [OYUN BİTTİ]')]),
+
   ];
 }

@@ -68,7 +68,7 @@ class WorldEngineState {
 }
 
 class WorldEngineNotifier extends Notifier<WorldEngineState> {
-  late final WorldEngine _engine;
+  late WorldEngine _engine;
   int _tickCounter = 0;
   static const _advanceEvery = 3; // Her 3 seçimde bir dünya turu ilerler
 

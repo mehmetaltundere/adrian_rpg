@@ -91,10 +91,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
     _glowAnim   = CurvedAnimation(parent: _glowCtrl, curve: Curves.easeInOut);
     _battleAnim = CurvedAnimation(parent: _battleCtrl, curve: Curves.easeInOut);
 
-    // İlk eventi göstermek için
-    _isEventActive = true;
-    _fadeCtrl.forward();
-    _startTyping();
+    _isEventActive = false; // Zaman sayacı targetYear'a gelince event başlatır
 
     // Oyun Zamanı Sayacı (Zaman akışı)
     _gameTimeTimer = Timer.periodic(const Duration(milliseconds: 30), (timer) {

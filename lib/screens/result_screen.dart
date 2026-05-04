@@ -1,7 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../game/game_manager.dart';
+import '../providers/game_manager_provider.dart';
+import '../providers/event_flow_provider.dart';
+import '../providers/player_provider.dart';
+import '../providers/world_engine_provider.dart';
 import 'intro_screen.dart';
 
 const _parchment  = Color(0xFF0F0A05);
@@ -15,15 +20,15 @@ const _goldDark   = Color(0xFF2D1B00);
 const _ink        = Color(0xFFD4C9B0);
 const _inkDim     = Color(0xFF7A6F5A);
 
-class ResultScreen extends StatefulWidget {
+class ResultScreen extends ConsumerStatefulWidget {
   final GameManager game;
   const ResultScreen({super.key, required this.game});
 
   @override
-  State<ResultScreen> createState() => _ResultScreenState();
+  ConsumerState<ResultScreen> createState() => _ResultScreenState();
 }
 
-class _ResultScreenState extends State<ResultScreen>
+class _ResultScreenState extends ConsumerState<ResultScreen>
     with TickerProviderStateMixin {
   late AnimationController _glowCtrl;
   late AnimationController _revealCtrl;
@@ -393,16 +398,22 @@ class _ResultScreenState extends State<ResultScreen>
       builder: (_, __) => SizedBox(
         width: double.infinity,
         child: OutlinedButton(
-          onPressed: () => Navigator.pushAndRemoveUntil(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (_, anim, __) => const IntroScreen(),
-              transitionsBuilder: (_, anim, __, child) =>
-                  FadeTransition(opacity: anim, child: child),
-              transitionDuration: const Duration(milliseconds: 800),
-            ),
-            (_) => false,
-          ),
+          onPressed: () {
+            ref.invalidate(gameManagerProvider);
+            ref.invalidate(playerProvider);
+            ref.invalidate(eventFlowProvider);
+            ref.invalidate(worldEngineProvider);
+            Navigator.pushAndRemoveUntil(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (_, anim, __) => const IntroScreen(),
+                transitionsBuilder: (_, anim, __, child) =>
+                    FadeTransition(opacity: anim, child: child),
+                transitionDuration: const Duration(milliseconds: 800),
+              ),
+              (_) => false,
+            );
+          },
           style: OutlinedButton.styleFrom(
             side: BorderSide(
               color: Color.lerp(_borderColor, _borderGold, _glowAnim.value)!,

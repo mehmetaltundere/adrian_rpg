@@ -19,8 +19,8 @@ class GameManager {
   WorldEngine? worldEngine;
 
   // Zaman Sistemi (MS 33 Başlangıcı)
-  int currentYear = 33;
-  int currentMonth = 1;
+  int currentYear = 32;
+  int currentMonth = 10;
   int currentDay = 1;
   late int birthYear; // Karakterin doğduğu yıl (MS 33 - ilk event yaşı)
 
@@ -388,6 +388,9 @@ class GameManager {
         _generateWife(event);
       } else if (flagToSet == 'add_child') {
         _generateChild();
+      } else if (flagToSet == 'make_king') {
+        flags.isKing = true;
+        player.overrideRutbe = 'Kral';
       } else if (flagToSet.startsWith('kill_lord_')) {
         final lordName = flagToSet.replaceFirst('kill_lord_', '');
         for (var lord in LordFaction.values) {
@@ -407,6 +410,8 @@ class GameManager {
         _generateWife(event);
       } else if (choice.setsFlag2 == 'add_child') {
         _generateChild();
+      } else if (choice.setsFlag2 == 'taht_savaşla_alindi' || choice.setsFlag2 == 'taht_satınla_alindi') {
+        flags.set('taht_ele_gecirildi');
       }
     }
 
@@ -683,12 +688,16 @@ class GameManager {
   }
 
   void resetGame() {
-    player.statMap.updateAll((key, value) => 0);
-    player.age = 0;
+    player.guc = 0; player.yigitlik = 0; player.kurnazlik = 0;
+    player.dayaniklilik = 0; player.onur = 0; player.vahset = 0;
+    player.liderlik = 0; player.sadakat = 0; player.zalimlik = 0;
+    player.acimasizlik = 0; player.hirs = 0; player.politik = 0;
+    player.ikna = 0; player.kaos = 0; player.prestige = 0;
+    player.age = 7;
     player.overrideRutbe = null;
     
-    currentYear = 33;
-    currentMonth = 1;
+    currentYear = 32;
+    currentMonth = 10;
     currentDay = 1;
 
     flags.phase = GamePhase.prefinale;
