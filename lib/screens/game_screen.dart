@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:audioplayers/audioplayers.dart';
 import '../game/game_manager.dart';
@@ -8,10 +9,16 @@ import '../models/choice.dart';
 import '../models/event.dart';
 import '../models/game_flags.dart';
 import '../models/lord_faction.dart';
+import '../providers/event_flow_provider.dart';
+import '../providers/game_manager_provider.dart';
+import '../providers/game_ui_state_provider.dart';
+import '../providers/player_provider.dart';
+import '../providers/world_engine_provider.dart';
 import 'finale_screen.dart';
 import 'game_over_screen.dart';
 import 'result_screen.dart';
 import 'family_tree_screen.dart';
+import 'relationships_screen.dart';
 import 'world_state_screen.dart';
 import '../services/audio_service.dart';
 
@@ -26,15 +33,15 @@ const _goldDk  = Color(0xFF2D1B00);
 const _ink     = Color(0xFFD4C9B0);
 const _inkDim  = Color(0xFF7A6F5A);
 
-class GameScreen extends StatefulWidget {
+class GameScreen extends ConsumerStatefulWidget {
   final GameManager? game; // null ise yeni oyun başlatır
   const GameScreen({super.key, this.game});
 
   @override
-  State<GameScreen> createState() => _GameScreenState();
+  ConsumerState<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
+class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStateMixin {
   late final GameManager _game;
 
   String _typed = '';
@@ -51,7 +58,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   bool _outcomeTypingDone = false;
   Timer? _outcomeTimer;
   String _fullOutcome = '';
-  int _pendingChoiceIndex = -1;
 
   // Dashboard state
   bool _isEventActive = true;
@@ -75,7 +81,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _game = widget.game ?? GameManager();
+    _game = widget.game ?? ref.read(gameManagerProvider);
 
     _fadeCtrl  = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
     _glowCtrl  = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
@@ -131,7 +137,8 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
   void _startTyping() {
-    final full = _game.currentQuestion;
+    final eventFlow = ref.read(eventFlowProvider);
+    final full = eventFlow.resolvedQuestion;
     _typed = ''; _charIdx = 0; _typingDone = false;
     _typeTimer?.cancel();
     _typeTimer = Timer.periodic(const Duration(milliseconds: 16), (t) {
@@ -147,52 +154,24 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void _skipTyping() {
     if (_typingDone) return;
     _typeTimer?.cancel();
-    setState(() { _typed = _game.currentQuestion; _charIdx = _typed.length; _typingDone = true; });
+    final full = ref.read(eventFlowProvider).resolvedQuestion;
+    setState(() { _typed = full; _charIdx = full.length; _typingDone = true; });
   }
 
   void _onChoice(int index) async {
-    if (!_typingDone || _selectedChoice != null) {
-      debugPrint("Seçim kilitli: typingDone=$_typingDone, selectedChoice=$_selectedChoice");
-      return;
-    }
-    
-    final event = _game.currentEvent;
+    if (!_typingDone || _selectedChoice != null) return;
+    final event = ref.read(eventFlowProvider).currentEvent;
+    if (event == null || index >= event.choices.length) return;
     final choice = event.choices[index];
-    final lockMsg = _lockReason(choice);
-    
-    if (lockMsg != null) {
-      debugPrint("Seçim kilitli: $lockMsg");
-      return;
-    }
+    if (_lockReason(choice) != null) return;
+
     setState(() { _selectedChoice = index; _showBattle = true; });
 
-    // Savaş animasyonu
-    _battleCtrl.reset();
-    await _battleCtrl.forward();
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (!mounted) return;
+    // ① Kelebek etkisi zinciri: stat → flag → worldEffects → worldTick → playerRefresh
+    await ref.read(eventFlowProvider.notifier).processChoice(index);
 
-    // Outcome text varsa göster, yoksa direkt ilerle
-    final outcomeBase = _game.lastChoiceFailed ? (choice.failOutcomeText ?? choice.outcomeText) : choice.outcomeText;
-
-    final resolvedOutcome = outcomeBase != null
-        ? _game.resolveText(outcomeBase, event: _game.currentEvent)
-        : null;
-
-    if (resolvedOutcome != null && resolvedOutcome.isNotEmpty) {
-      _pendingChoiceIndex = index;
-      _fullOutcome = resolvedOutcome;
-      setState(() {
-        _showBattle = false;
-        _showOutcome = true;
-        _outcomeTyped = '';
-        _outcomeCharIdx = 0;
-        _outcomeTypingDone = false;
-      });
-      _startOutcomeTyping();
-    } else {
-      _processAndAdvance(index);
-    }
+    // ② UI state machine → ref.listen _battleCtrl.forward()'u tetikler
+    ref.read(gameUiStateProvider.notifier).set(GameUIState.battling);
   }
 
   void _startOutcomeTyping() {
@@ -216,12 +195,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   void _continueAfterOutcome() {
     _outcomeTimer?.cancel();
     setState(() { _showOutcome = false; });
-    _processAndAdvance(_pendingChoiceIndex);
+    _postChoiceNavigation();
   }
 
-  void _processAndAdvance(int index) {
-    _game.processChoice(index);
-
+  /// processChoice zaten çağrıldı — sadece navigasyon / UI geçişi yapar.
+  void _postChoiceNavigation() {
     if (_game.flags.isDead) {
       Navigator.pushReplacement(
         context,
@@ -233,20 +211,17 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
       );
       return;
     }
-
-    // Finale'ye geç?
     if (_game.isFinale) {
       setState(() {
         _isFinaleParchmentActive = true;
         _isEventActive = false;
         _showOutcome = false;
-        _selectedChoice = null; // Önemli: UI kilidini burada aç
+        _selectedChoice = null;
       });
+      ref.read(gameUiStateProvider.notifier).set(GameUIState.finale);
       _startTypingFinale();
       return;
     }
-
-    // Oyun bitti mi?
     if (_game.isFinished) {
       Navigator.pushReplacement(context,
           PageRouteBuilder(
@@ -256,12 +231,16 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           ));
       return;
     }
-
-    setState(() { 
-      _showBattle = false; 
-      _selectedChoice = null; 
-      _isEventActive = false; // Parşömeni kapat, zaman aksın
+    setState(() {
+      _showBattle = false;
+      _selectedChoice = null;
+      _isEventActive = false;
     });
+    
+    // Yeni tura geçerken arka plandaki eventi sessizce güncelle
+    ref.read(eventFlowProvider.notifier).fetchNextEvent();
+    
+    ref.read(gameUiStateProvider.notifier).set(GameUIState.eventActive);
   }
 
   @override
@@ -278,6 +257,61 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    // Seçim sonrası stats paneli ve event paneli reaktif olarak yenilenir
+    ref.watch(playerProvider);
+    ref.watch(worldEngineProvider);
+
+    // ── Animasyon State Machine ─────────────────────────────────────────────
+    // AnimationController'lar sınıf seviyesinde kalır — Provider'a asla girmez.
+    // Savaş dünyası loglarını ekrana bildirim olarak düş.
+    ref.listen<WorldEngineState>(worldEngineProvider, (prev, next) {
+      if (prev != null && next.lastEventLog.isNotEmpty) {
+        // Logları teker teker göster
+        for (int i = 0; i < next.lastEventLog.length; i++) {
+          Future.delayed(Duration(milliseconds: i * 1500), () {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(next.lastEventLog[i], style: GoogleFonts.cinzel(color: _gold, fontSize: 13)),
+                  backgroundColor: Colors.black.withValues(alpha: 0.8),
+                  duration: const Duration(milliseconds: 2500),
+                  behavior: SnackBarBehavior.floating,
+                  margin: const EdgeInsets.only(top: 20, left: 20, right: 20),
+                )
+              );
+            }
+          });
+        }
+      }
+    });
+
+    ref.listen<GameUIState>(gameUiStateProvider, (prev, next) {
+      if (next == GameUIState.battling) {
+        _battleCtrl.reset();
+        _battleCtrl.forward().then((_) async {
+          if (!mounted) return;
+          await Future.delayed(const Duration(milliseconds: 400));
+
+          // Outcome metni provider'dan çekilir (processChoice sonrası zaten hazır)
+          final outcome = ref.read(eventFlowProvider).lastOutcomeText;
+          if (outcome != null && outcome.isNotEmpty) {
+            _fullOutcome = outcome;
+            setState(() {
+              _showBattle = false;
+              _showOutcome = true;
+              _outcomeTyped = '';
+              _outcomeCharIdx = 0;
+              _outcomeTypingDone = false;
+            });
+            _startOutcomeTyping();
+            ref.read(gameUiStateProvider.notifier).set(GameUIState.showOutcome);
+          } else {
+            _postChoiceNavigation();
+          }
+        });
+      }
+    });
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -495,6 +529,16 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
                 Text('"Başarımız İsteğimizden"', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic)),
                 const SizedBox(height: 2),
                 Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
+                if (_game.flags.phase != GamePhase.prefinale) ...[
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    Text('PRESTİJ ', style: TextStyle(color: _inkDim, fontSize: 9)),
+                    Text('${_game.flags.prestige}', style: const TextStyle(color: _goldBr, fontSize: 9, fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 10),
+                    Text('TANSİYON ', style: TextStyle(color: _inkDim, fontSize: 9)),
+                    Text('${_game.flags.tension}', style: const TextStyle(color: Color(0xFFCC4444), fontSize: 9, fontWeight: FontWeight.bold)),
+                  ]),
+                ],
               ],
             ),
           ),
@@ -526,7 +570,9 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
           Navigator.push(context, MaterialPageRoute(builder: (context) => WorldStateScreen(flags: _game.flags)));
         }),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.handshake, 'İlişkiler', _showComingSoon),
+        _buildMenuBtn(Icons.handshake, 'İlişkiler', () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => RelationshipsScreen(flags: _game.flags)));
+        }),
         const SizedBox(height: 12),
         _buildMenuBtn(Icons.castle, 'Krallık', _showComingSoon),
       ],
@@ -579,8 +625,11 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
 
   // ── PARŞÖMEN İÇERİĞİ (Olaylar) ───────────────────────────────────────────
   Widget _buildParchmentEvent() {
-    final event = _game.currentEvent;
-    final choices = _game.currentChoiceTexts;
+    final eventFlow = ref.watch(eventFlowProvider);
+    final event = eventFlow.currentEvent;
+    final choices = eventFlow.resolvedChoiceTexts;
+
+    if (event == null) return const SizedBox.shrink();
 
     return Container(
       width: 600,
@@ -640,33 +689,6 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
   }
 
 
-
-  Widget _statChip(String name, int value) {
-    final ratio = (value / 10).clamp(0.0, 1.0);
-    return Padding(
-      padding: const EdgeInsets.only(right: 14),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(name, style: TextStyle(color: _inkDim, fontSize: 9)),
-          const SizedBox(width: 4),
-          SizedBox(
-            width: 36,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(1),
-              child: LinearProgressIndicator(
-                value: ratio, minHeight: 5,
-                backgroundColor: const Color(0xFF1A1208),
-                valueColor: const AlwaysStoppedAnimation<Color>(_gold),
-              ),
-            ),
-          ),
-          const SizedBox(width: 2),
-          Text('$value', style: TextStyle(color: _gold, fontSize: 9)),
-        ],
-      ),
-    );
-  }
 
   Widget _buildEventTitle(String title) {
     return Row(
@@ -1026,19 +1048,25 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
                                 decoration: canSelect ? TextDecoration.none : TextDecoration.lineThrough,
                                 decorationColor: const Color(0xFF6A3030),
                               )),
-                          if (choice.statEffects.isNotEmpty || choice.prestigeEffect != 0 || choice.goldEffect != 0 || choice.tensionEffect != 0) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 4,
-                              children: [
-                                ...choice.statEffects.entries.map((e) => _buildEffectChip(e.key.toUpperCase(), e.value)),
-                                if (choice.prestigeEffect != 0) _buildEffectChip('PRESTİJ', choice.prestigeEffect),
-                                if (choice.goldEffect != 0) _buildEffectChip('ALTIN', choice.goldEffect),
-                                if (choice.tensionEffect != 0) _buildEffectChip('TANSİYON', choice.tensionEffect),
-                              ],
-                            ),
-                          ],
+                          Builder(builder: (_) {
+                            final isPost = _game.flags.phase != GamePhase.prefinale;
+                            final show = isPost
+                                ? (choice.prestigeEffect != 0 || choice.tensionEffect != 0)
+                                : (choice.statEffects.isNotEmpty || choice.prestigeEffect != 0 || choice.goldEffect != 0 || choice.tensionEffect != 0);
+                            if (!show) return const SizedBox.shrink();
+                            return Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Wrap(
+                                spacing: 6, runSpacing: 4,
+                                children: [
+                                  if (!isPost) ...choice.statEffects.entries.map((e) => _buildEffectChip(e.key.toUpperCase(), e.value)),
+                                  if (choice.prestigeEffect != 0) _buildEffectChip('PRESTİJ', choice.prestigeEffect),
+                                  if (!isPost && choice.goldEffect != 0) _buildEffectChip('ALTIN', choice.goldEffect),
+                                  if (choice.tensionEffect != 0) _buildEffectChip('TANSİYON', choice.tensionEffect),
+                                ],
+                              ),
+                            );
+                          }),
                         ],
                       ),
                     ),
@@ -1285,24 +1313,3 @@ class _SwordClashPainter extends CustomPainter {
   bool shouldRepaint(_SwordClashPainter old) => old.clashProgress != clashProgress;
 }
 
-// ── Köşe Süsü ──────────────────────────────────────────────────────────────
-class _Corner extends StatelessWidget {
-  final bool flipH;
-  final bool flipV;
-  const _Corner({this.flipH = false, this.flipV = false});
-  @override
-  Widget build(BuildContext context) => Transform.scale(
-    scaleX: flipH ? -1 : 1, scaleY: flipV ? -1 : 1,
-    child: SizedBox(width: 48, height: 48,
-        child: CustomPaint(painter: _CornerPainter())),
-  );
-}
-
-class _CornerPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFF3D2800)..strokeWidth = 1.5..style = PaintingStyle.stroke;
-    canvas.drawPath(Path()..moveTo(0,36)..lineTo(0,10)..quadraticBezierTo(0,0,10,0)..lineTo(36,0), p);
-  }
-  @override bool shouldRepaint(_) => false;
-}

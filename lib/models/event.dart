@@ -2,6 +2,7 @@ import 'dart:math';
 import 'choice.dart';
 import 'lord_faction.dart';
 import 'game_flags.dart';
+import 'world_condition.dart';
 
 class GameEvent {
   final String id;
@@ -31,6 +32,7 @@ class GameEvent {
   final int maxAge; // 0 = sınırsız
 
   final int priority;
+  final WorldConditions? worldConditions; // Engine katmanı filtreleme (null = her durumda gelir)
 
   const GameEvent({
     required this.id,
@@ -54,8 +56,11 @@ class GameEvent {
     this.minAge      = 0,
     this.maxAge      = 0,
     this.priority = 0,
+    this.worldConditions,
   });
 
-  String randomQuestion() =>
-      questionVariations[Random().nextInt(questionVariations.length)];
+  String randomQuestion() {
+    if (questionVariations.isEmpty) return 'Kader seni bir sınava sürüklüyor...';
+    return questionVariations[Random().nextInt(questionVariations.length)];
+  }
 }

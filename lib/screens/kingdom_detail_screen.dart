@@ -14,11 +14,8 @@ class KingdomDetailScreen extends StatelessWidget {
   });
 
   static const _gold = Color(0xFFD4A54A);
-  static const _goldBr = Color(0xFFE8C36A);
-  static const _goldDk = Color(0xFF8B7340);
 
   // Parşömen renkleri
-  static const _parchment = Color(0xFFF5E6C8);
   static const _parchDark = Color(0xFFD4B896);
   static const _parchEdge = Color(0xFFC4A67A);
   static const _inkDark = Color(0xFF2C1810);
@@ -325,6 +322,12 @@ class KingdomDetailScreen extends StatelessWidget {
                               ),
                               const SizedBox(height: 14),
 
+                              // ── Canlı Dünya Durumu ──────────────────
+                              _parchmentDivider('DÜNYA DURUMU'),
+                              const SizedBox(height: 10),
+                              _LiveStatsPanel(faction: faction, flags: flags),
+                              const SizedBox(height: 14),
+
                               // Ayırıcı çizgi
                               _parchmentDivider('HAYAT ÖZETİ'),
                               const SizedBox(height: 10),
@@ -344,7 +347,7 @@ class KingdomDetailScreen extends StatelessWidget {
                                       color: _inkMed, fontSize: 14, height: 1.6,
                                     ),
                                     overflow: TextOverflow.ellipsis,
-                                    maxLines: 5,
+                                    maxLines: 4,
                                   ),
                                 ),
                               ),
@@ -381,6 +384,234 @@ class KingdomDetailScreen extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+// ── Canlı Dünya Durumu Paneli ──────────────────────────────────────────────
+class _LiveStatsPanel extends StatelessWidget {
+  final LordFaction faction;
+  final GameFlags flags;
+
+  static const _inkMed   = Color(0xFF4A3728);
+  static const _inkLight = Color(0xFF6B5744);
+
+  const _LiveStatsPanel({required this.faction, required this.flags});
+
+  List<String> _warEnemies() {
+    final n = faction.name;
+    return flags.activeWars.keys
+        .where((k) => k.contains(n))
+        .map((k) {
+          final parts = k.split('_vs_');
+          final other = parts.firstWhere((p) => p != n, orElse: () => '');
+          try {
+            return LordFaction.values.firstWhere((f) => f.name == other).displayName;
+          } catch (_) {
+            return other;
+          }
+        })
+        .toList();
+  }
+
+  List<String> _allies() {
+    final n = faction.name;
+    return flags.alliances
+        .where((a) => a.contains(n))
+        .map((a) {
+          final parts = a.split('_ally_');
+          final other = parts.firstWhere((p) => p != n, orElse: () => '');
+          try {
+            return LordFaction.values.firstWhere((f) => f.name == other).displayName;
+          } catch (_) {
+            return other;
+          }
+        })
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final guc     = (flags.lordGuc[faction]    ?? 50).clamp(0, 200);
+    final saglik  = (flags.lordSaglik[faction] ?? 100).clamp(0, 100);
+    final toprak  = flags.lordToprak[faction]  ?? 3;
+
+    final gucFrac    = (guc / 100.0).clamp(0.0, 1.0);
+    final saglikFrac = saglik / 100.0;
+
+    final enemies   = _warEnemies();
+    final alliesList = _allies();
+    final neighbors = faction.neighbors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Güç + Sağlık + Toprak
+        Row(
+          children: [
+            Expanded(child: _StatRow(
+              label: 'GÜÇ',
+              value: gucFrac,
+              displayValue: '$guc',
+              color: Colors.orange.shade700,
+            )),
+            const SizedBox(width: 12),
+            Expanded(child: _StatRow(
+              label: 'SAĞLIK',
+              value: saglikFrac,
+              displayValue: '$saglik%',
+              color: Colors.green.shade700,
+            )),
+          ],
+        ),
+        const SizedBox(height: 6),
+        // Toprak
+        Row(
+          children: [
+            Text('TOPRAK  ', style: GoogleFonts.cinzel(
+              color: _inkLight, fontSize: 9, fontWeight: FontWeight.bold,
+            )),
+            ...List.generate(toprak.clamp(0, 12), (_) =>
+              Container(
+                margin: const EdgeInsets.only(right: 3),
+                width: 8, height: 8,
+                decoration: BoxDecoration(
+                  color: faction.toprakRengi.withValues(alpha: 0.8),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            if (toprak > 12)
+              Text('+${toprak - 12}', style: TextStyle(
+                color: _inkLight, fontSize: 10,
+              )),
+          ],
+        ),
+        const SizedBox(height: 8),
+
+        // Savaş durumu
+        if (enemies.isNotEmpty) ...[
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade800.withValues(alpha: 0.15),
+                  border: Border.all(color: Colors.red.shade800.withValues(alpha: 0.5)),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text('⚔ SAVAŞTA: ${enemies.join(', ')}',
+                  style: TextStyle(color: Colors.red.shade800, fontSize: 10,
+                    fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+
+        // İttifak durumu
+        if (alliesList.isNotEmpty) ...[
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade800.withValues(alpha: 0.15),
+                  border: Border.all(color: Colors.green.shade800.withValues(alpha: 0.5)),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text('🤝 İTTİFAK: ${alliesList.join(', ')}',
+                  style: TextStyle(color: Colors.green.shade800, fontSize: 10,
+                    fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+        ],
+
+        // Komşular
+        if (neighbors.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Wrap(
+            spacing: 4, runSpacing: 4,
+            children: [
+              Text('KOMŞULAR ', style: GoogleFonts.cinzel(
+                color: _inkLight, fontSize: 9, fontWeight: FontWeight.bold,
+              )),
+              ...neighbors.map((n) {
+                final isDead = flags.deadLords.contains(n);
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: isDead
+                        ? Colors.red.shade900.withValues(alpha: 0.1)
+                        : n.themeColor.withValues(alpha: 0.12),
+                    border: Border.all(
+                      color: isDead
+                          ? Colors.red.shade900.withValues(alpha: 0.4)
+                          : n.themeColor.withValues(alpha: 0.4),
+                    ),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    isDead ? '☠ ${n.displayName}' : n.displayName,
+                    style: TextStyle(
+                      color: isDead ? Colors.red.shade900 : _inkMed,
+                      fontSize: 9, fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StatRow extends StatelessWidget {
+  final String label;
+  final double value;
+  final String displayValue;
+  final Color color;
+  const _StatRow({
+    required this.label,
+    required this.value,
+    required this.displayValue,
+    required this.color,
+  });
+
+  static const _inkLight = Color(0xFF6B5744);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 40,
+          child: Text(label, style: GoogleFonts.cinzel(
+            color: _inkLight, fontSize: 9, fontWeight: FontWeight.bold,
+          )),
+        ),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(3),
+            child: LinearProgressIndicator(
+              value: value,
+              minHeight: 6,
+              backgroundColor: color.withValues(alpha: 0.15),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(displayValue, style: TextStyle(
+          color: color, fontSize: 10, fontWeight: FontWeight.bold,
+        )),
       ],
     );
   }

@@ -1,3 +1,5 @@
+import 'family.dart';
+
 class Player {
   int age;
   int guc, yigitlik, kurnazlik;
@@ -39,6 +41,22 @@ class Player {
         case 'ikna':         ikna += val;         break;
         case 'kaos':         kaos += val;         break;
       }
+    });
+  }
+
+  // --- Soy Ağacı (engine katmanı — GameFlags.children ile birlikte çalışır) ---
+  final List<Child> _lineage = [];
+  List<Child> get lineage => List.unmodifiable(_lineage);
+  void addToLineage(Child c) => _lineage.add(c);
+  void removeFromLineage(String childId) => _lineage.removeWhere((c) => c.id == childId);
+
+  Child? get heir {
+    final living = _lineage.where((c) => c.hayatta).toList();
+    if (living.isEmpty) return null;
+    return living.reduce((a, b) {
+      final tA = a.statlar.values.fold(0, (s, v) => s + v);
+      final tB = b.statlar.values.fold(0, (s, v) => s + v);
+      return tA >= tB ? a : b;
     });
   }
 

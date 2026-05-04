@@ -24,6 +24,7 @@ class GameFlags {
 
   final Map<LordFaction, int> lordGuc    = {for (final l in LordFaction.values) l: 50};
   final Map<LordFaction, int> lordSaglik = {for (final l in LordFaction.values) l: 100};
+  final Map<LordFaction, int> lordRelations = {for (final l in LordFaction.values) l: 0};
 
   // Dünya simülasyonu — savaş state makinesi
   final Map<String, int> activeWars = {}; // 'A_vs_B' → kalan tur sayısı
@@ -47,6 +48,7 @@ class GameFlags {
     deadLords.clear();
     lordGuc.updateAll((_, _) => 50);
     lordSaglik.updateAll((_, _) => 100);
+    lordRelations.updateAll((_, _) => 0);
     activeWars.clear();
     alliances.clear();
     lordToprak.updateAll((_, _) => 3);
@@ -78,6 +80,7 @@ class GameFlags {
         'deadLords': deadLords.map((l) => l.name).toList(),
         'lordGuc': lordGuc.map((key, value) => MapEntry(key.name, value)),
         'lordSaglik': lordSaglik.map((key, value) => MapEntry(key.name, value)),
+        'lordRelations': lordRelations.map((key, value) => MapEntry(key.name, value)),
         'lordToprak': lordToprak.map((key, value) => MapEntry(key.name, value)),
         'activeWars': activeWars,
         'alliances': alliances.toList(),
@@ -119,6 +122,11 @@ class GameFlags {
         gf.lordSaglik[LordFaction.values.firstWhere((f) => f.name == k)] = v;
       });
     }
+    if (json['lordRelations'] != null) {
+      (json['lordRelations'] as Map).forEach((k, v) {
+        gf.lordRelations[LordFaction.values.firstWhere((f) => f.name == k)] = v;
+      });
+    }
     if (json['lordToprak'] != null) {
       (json['lordToprak'] as Map).forEach((k, v) {
         gf.lordToprak[LordFaction.values.firstWhere((f) => f.name == k)] = v;
@@ -154,6 +162,7 @@ class GameFlags {
     deadLords.clear(); deadLords.addAll(source.deadLords);
     lordGuc.clear(); lordGuc.addAll(source.lordGuc);
     lordSaglik.clear(); lordSaglik.addAll(source.lordSaglik);
+    lordRelations.clear(); lordRelations.addAll(source.lordRelations);
     lordToprak.clear(); lordToprak.addAll(source.lordToprak);
     activeWars.clear(); activeWars.addAll(source.activeWars);
     alliances.clear(); alliances.addAll(source.alliances);

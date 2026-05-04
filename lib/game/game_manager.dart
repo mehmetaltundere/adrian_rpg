@@ -6,14 +6,17 @@ import '../models/game_flags.dart';
 import '../models/lord_faction.dart';
 import '../models/player.dart';
 import '../models/family.dart';
+import '../models/choice.dart';
 import 'package:uuid/uuid.dart';
 import '../services/audio_service.dart';
 import '../services/save_load_service.dart';
+import '../engine/world_engine.dart';
 
 class GameManager {
   final Player player = Player();
   final GameFlags flags = GameFlags();
   final _rng = Random();
+  WorldEngine? worldEngine;
 
   // Zaman Sistemi (MS 33 Başlangıcı)
   int currentYear = 33;
@@ -56,6 +59,11 @@ class GameManager {
   // Dünya durumu
   int _postFinaleEventCount = 0;
   final List<String> worldNews = [];
+  final List<String> newsQueue = [];
+
+  void addNews(String news) {
+    newsQueue.add(news);
+  }
 
   void clearWorldNews() => worldNews.clear();
 
@@ -242,6 +250,13 @@ class GameManager {
         return b.priority.compareTo(a.priority);
       });
 
+    // Aktif zincir varsa ama havuz boşsa, zinciri otomatik kapat ve yeniden filtrele
+    if (activeGroup != null && _events.isEmpty) {
+      flags.activeChain = null;
+      _rebuildPostFinalePool();
+      return;
+    }
+
     _resolveAll();
     _currentIndex = 0;
   }
@@ -268,20 +283,66 @@ class GameManager {
   }
 
   // ── GETTERS ─────────────────────────────────────────────────────────────
-  bool get isFinished => _currentIndex >= _events.length;
-  bool get isFinale   => flags.phase == GamePhase.prefinale &&
+  bool get isFinished => _events.isEmpty || _currentIndex >= _events.length;
+  bool get isFinale   => flags.phase == GamePhase.prefinale && _currentIndex >= _events.length - 1;
+  bool get isArena    => flags.phase == GamePhase.prefinale &&
                          _currentIndex == _events.length - 1 &&
                          currentEvent.id.startsWith('pre_finale_arena');
 
-  GameEvent get currentEvent    => _events[_currentIndex];
+  GameEvent get currentEvent {
+    if (newsQueue.isNotEmpty) {
+      return GameEvent(
+        id: 'news_event',
+        baseAge: player.age,
+        triggerAge: player.age,
+        title: 'Kıtadan Haberler',
+        questionVariations: [newsQueue.first],
+        choices: [
+          Choice(textVariations: ['Devam Et'], statEffects: {}, statLabel: '', outcomeText: 'Zaman durmuyor...')
+        ],
+      );
+    }
+    if (_events.isEmpty || _currentIndex >= _events.length) {
+      return GameEvent(
+        id: 'filler_event',
+        baseAge: player.age,
+        triggerAge: player.age,
+        title: 'Sessiz Bir Dönem',
+        questionVariations: ['Aylar sessizce akıp geçiyor. Ne bir savaş ne de bir fırtına... Sadece bekleyiş.'],
+        choices: [
+          Choice(textVariations: ['Zamanın geçmesini izle'], statEffects: {}, statLabel: '', outcomeText: 'Günler birbirini kovalıyor.')
+        ],
+      );
+    }
+    return _events[_currentIndex];
+  }
   int get currentIndex          => _currentIndex;
   int get totalEvents           => _events.length;
-  String get currentQuestion    => _resolvedQuestions[_currentIndex];
-  List<String> get currentChoiceTexts => _resolvedChoicetexts[_currentIndex];
+  String get currentQuestion {
+    if (newsQueue.isNotEmpty) return newsQueue.first;
+    if (_events.isEmpty || _currentIndex >= _events.length) {
+      return 'Aylar sessizce akıp geçiyor. Ne bir savaş ne de bir fırtına... Sadece bekleyiş.';
+    }
+    return _resolvedQuestions[_currentIndex];
+  }
+  
+  List<String> get currentChoiceTexts {
+    if (newsQueue.isNotEmpty) return ['Devam Et'];
+    if (_events.isEmpty || _currentIndex >= _events.length) {
+      return ['Zamanın geçmesini izle'];
+    }
+    return _resolvedChoicetexts[_currentIndex];
+  }
 
   bool lastChoiceFailed = false;
 
   void processChoice(int choiceIndex) {
+    if (newsQueue.isNotEmpty) {
+      newsQueue.removeAt(0);
+      SaveLoadService.saveGame(this);
+      return;
+    }
+
     final event  = currentEvent;
     final choice = event.choices[choiceIndex];
     lastChoiceFailed = false;
@@ -305,7 +366,10 @@ class GameManager {
       flags.tension += (choice.tensionEffect * 2);
     }
 
-    player.age = event.triggerAge;
+    // Post-finale'de yaşı regrese etmemek için sadece pre-finale'de triggerAge'e kilitle
+    if (flags.phase == GamePhase.prefinale) {
+      player.age = event.triggerAge;
+    }
     if (flags.tension < 0) flags.tension = 0;
 
     // SFX Oynat
@@ -319,7 +383,7 @@ class GameManager {
       flags.set(flagToSet);
       if (flagToSet == 'isDead') {
         flags.isDead = true;
-        flags.deathReason = dReason;
+        flags.deathReason = dReason != null ? _resolve(dReason, event: event) : null;
       } else if (flagToSet == 'add_wife') {
         _generateWife(event);
       } else if (flagToSet == 'add_child') {
@@ -374,7 +438,6 @@ class GameManager {
       }
       _rebuildPostFinalePool();
       _postFinaleEventCount++;
-      if (_postFinaleEventCount % 3 == 0) _worldTick();
     }
 
     // Auto-save
@@ -463,7 +526,10 @@ class GameManager {
   void _killLord(LordFaction lord, String sebep) {
     if (flags.deadLords.contains(lord)) return;
     flags.deadLords.add(lord);
-    // Ölü lordun savaşlarını temizle
+    // WorldEngine'e senkronize et
+    try {
+      worldEngine!.factions.firstWhere((f) => f.id == lord).isAlive = false;
+    } catch (_) {}
     flags.activeWars.removeWhere((k, _) => k.contains(lord.name));
     flags.alliances.removeWhere((k) => k.contains(lord.name));
     worldNews.add('💀 ${lord.displayName} $sebep nedeniyle hayatını kaybetti.');

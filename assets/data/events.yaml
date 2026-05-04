@@ -1,0 +1,756 @@
+# Adrian RPG — Dinamik Event Kataloğu
+# KURAL: Metinde hardcode lord ismi YASAK. {lord_name}, {enemy_lord_name} vb. şablonlar kullanılır.
+# worldConditions → WorldEngine durumuna göre event havuz filtresi
+# worldEffects    → Seçim sonrası WorldEngine faksiyon statlarına doğrudan etki
+
+events:
+
+  # ═══════════════════════════════════════════════════════════
+  # ZİNCİR 1: HARAÇ SEFERİ
+  # Kaynak: scenarios_full.md — Yaş 22, Mutlak Nokta
+  # ═══════════════════════════════════════════════════════════
+
+  - id: harac_seferi_giris
+    triggerAge: 22
+    baseAge: 22
+    title: "Haraç Seferi"
+    priority: 100
+    # worldConditions yok → her dünya durumunda gelebilir (Faz 1 mutlak noktası)
+
+    questionVariations:
+      - "{lord_name} seni saraya çağırdı. Komşu lord yıllardır haraç vermemeekte ısrar ediyor. \"{lord_motto}\" diye hatırlattı ve masaya bir harita koydu. \"Git, haracı al ya da kaleyi yak.\""
+      - "{lord_title} seninle baş başa kaldı. Komşu lord haracı reddediyor, sınır kasılıyor. Görev sana düştü."
+      - "Saray divanı sessiz. {lord_name} doğruldu: \"{lord_motto}\" Gözleri sende. Haraç meselesi çözüme kavuşmalı."
+
+    choices:
+      - textVariations:
+          - "Tam güçle yola çık — 200 er artı kendi askerlerinle."
+          - "İki yüz askerle ve tüm kuvvetlerinle harekete geç."
+        statLabel: "Güç"
+        statEffects:
+          guc: 1
+        setsFlag: chain_harac_seferi
+        setsFlag2: guclu_kafile
+        prestigeEffect: 5
+        outcomeText: "Büyük kafile yola çıktı. {enemy_lord_name}'ın casusları haberi aldığında yüzü soldu."
+        worldEffects:
+          - targetFaction: enemyLord   # runtime'da en yakın düşman lorda çözülür
+            wealthDelta: -20           # seferin duyulması ekonomik baskı yaratır
+            worldTensionDelta: 5
+
+      - textVariations:
+          - "Hafif git, hızlı ol — sadece 200 askerle."
+          - "Küçük bir müfreze. Hız önemli, görünürlük değil."
+        statLabel: "Hız"
+        statEffects:
+          yigitlik: 1
+        setsFlag: chain_harac_seferi
+        setsFlag2: hafif_kafile
+        outcomeText: "Az kişiyle çıktın. Dar geçitlerde her gölge bir tehdit."
+        worldEffects:
+          - worldTensionDelta: 3
+
+      - textVariations:
+          - "Önce casus gönder — karşı lordun mizacını ve muhafız sayısını öğren."
+          - "İstihbarat olmadan kör bir sefere çıkılmaz."
+        statLabel: "Kurnazlık"
+        reqStats:
+          kurnazlik: 4
+        statEffects:
+          kurnazlik: 1
+        setsFlag: chain_harac_seferi
+        setsFlag2: istihbarat_var
+        outcomeText: "Casusun üç gün sonra döndü. {enemy_lord_name} kararsız, iç sarayı ikiye bölünmüş."
+        worldEffects:
+          - targetFaction: enemyLord
+            reputationDelta: -10       # casusun varlığı fark edildi; itibar zedelendi
+          - worldTensionDelta: 2
+
+  # ───────────────────────────────────────────────────────────
+  # OLAY 2: DAĞDA PUSU (sadece hafif_kafile seçildiyse gelir)
+  # ───────────────────────────────────────────────────────────
+
+  - id: harac_seferi_pusu
+    triggerAge: 22
+    baseAge: 22
+    title: "Dağda Pusu"
+    chainGroup: harac_seferi
+    requiresFlag: hafif_kafile
+    priority: 200
+
+    worldConditions:
+      maxWorldTension: 80    # Kıta tam savaştayken bu olay askıya alınır
+
+    questionVariations:
+      - "Dar geçitte 300 haydut önünüzü kesti. Arka yol kesildi, yandan kayalık. Adamların sana bakıyor."
+      - "Sarp bir geçitte baskın. Haydutlar sayıca üstün; gündüz ışığında kılıçları parlıyor."
+
+    choices:
+      - textVariations:
+          - "\"Savaşın!\" — düşmana dürüst bir yüzleşme."
+          - "Geri çekilme yok. Hücum emri ver."
+        statLabel: "Güç"
+        statEffects:
+          guc: 2
+          dayaniklilik: 1
+        successChance: 0.65
+        setsFlag: haydutsavar
+        outcomeText: "Çetin bir muharebe. Adamların %35 kayıpla kazandı; yol açık."
+        failOutcomeText: "Sayı fark etti. Ağır kayıpla geri çekilmek zorunda kaldın."
+        failSetsFlag: kotu_kayip
+        worldEffects:
+          - worldTensionDelta: 4
+
+      - textVariations:
+          - "Teslim ol — erzak ve altını ver, canı kurtar."
+          - "Direnmenin anlamı yok. Fidye ver, adamlarını koru."
+        statLabel: "Onur Kaybı"
+        statEffects:
+          onur: -2
+        setsFlag: haydutlara_teslim
+        prestigeEffect: -15
+        outcomeText: "Erzak ve altın gitti. {lord_name}'a dönünce bu utancı nasıl anlatacaksın?"
+        worldEffects:
+          - worldTensionDelta: -2   # Çatışma yaşanmadı, gerginlik azaldı
+
+      - textVariations:
+          - "Geceyi bekle, gece baskını yap — karanlıkta sayı avantajları ortadan kalkar."
+          - "Sabret. Gece olsun, sonra geri ver."
+        statLabel: "Kurnazlık"
+        reqStats:
+          kurnazlik: 4
+        statEffects:
+          kurnazlik: 2
+        successChance: 0.80
+        setsFlag: gece_baskin_kazanildi
+        outcomeText: "Gecenin karanlığında haydutlar şaşkınlıkla dağıldı. Liderlerini esir aldın."
+        failOutcomeText: "Pusu planın fark edildi. Hızlı geri çekilmek zorunda kaldın."
+        failSetsFlag: kotu_kayip
+        worldEffects:
+          - worldTensionDelta: 2
+
+  # ───────────────────────────────────────────────────────────
+  # OLAY 3: KALE KAPISI
+  # Tüm giriş seçeneklerinden sonra gelir
+  # ───────────────────────────────────────────────────────────
+
+  - id: harac_seferi_kale
+    triggerAge: 22
+    baseAge: 22
+    title: "Kale Kapısı"
+    chainGroup: harac_seferi
+    excludesFlag: kotu_kayip   # Ağır kayıpla başarısız olunursa bu olay gelmez
+    priority: 300
+
+    worldConditions:
+      factionAlive: gonulcelenAhmet  # Proof of concept: Ahmet savaşa maruz değil, diplomatik köprü rolünde
+      maxWorldTension: 75
+
+    questionVariations:
+      - "Muhafız kuleye çıktı. Sizi ölçüyor. Rütbene, kıyafetine, kafileye bakıyor. Kapı hâlâ kapalı."
+      - "{enemy_lord_name}'ın kalesinin kapısında bekliyorsunuz. Muhafız tepeden sizi inceliyor."
+
+    choices:
+      - textVariations:
+          - "Rütbeni söyle, {lord_name} adına geldiğini belirt."
+          - "Resmi kimliğini açıkla — {lord_title} seni gönderdi."
+        statLabel: "Rütbe"
+        statEffects:
+          liderlik: 1
+        setsFlag: kale_resmi_giris
+        outcomeText: "Muhafız kısa bir sessizliğin ardından kapıyı açtı. Salon hazırlanıyor."
+        worldEffects:
+          - worldTensionDelta: 1
+
+      - textVariations:
+          - "\"Aç şu kapıyı ya da {lord_name}'ın ordusu bu surları yıkar!\" — tehditle gir."
+          - "Kapıyı tekme. Sözden değil güçten anlarlar."
+        statLabel: "Güç"
+        reqStats:
+          guc: 6
+        statEffects:
+          guc: 1
+          onur: -1
+        setsFlag: kale_tehditkar_giris
+        outcomeText: "Muhafız irkildi. Kapı açıldı ama içeride gerilim yükseldi."
+        worldEffects:
+          - targetFaction: enemyLord
+            reputationDelta: -15        # Tehdit, {enemy_lord_name}'ın itibarını zedeledi
+            wealthDelta: -10            # Tetikte muhafızlar ekonomik savurganlık demek
+          - worldTensionDelta: 8
+
+      - textVariations:
+          - "Kibarca selam ver, kapıyı zorlamadan girmek istediğini belirt."
+          - "Soğukkanlı kal. Gülümseme bazen kılıçtan güçlüdür."
+        statLabel: "Kurnazlık"
+        reqStats:
+          kurnazlik: 4
+        statEffects:
+          kurnazlik: 1
+          ikna: 1
+        setsFlag: kale_nazik_giris
+        outcomeText: "Muhafız şaşırdı. \"Nadir bir konuk\" dedi. Salonda sana ekstra bir seçenek açılacak."
+        worldEffects:
+          - targetFaction: enemyLord
+            reputationDelta: 5          # İyi izlenim; {enemy_lord_name} müzakereye açık
+          - worldTensionDelta: -3
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: KRAL KIZI (Type 1)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_kral_kizi_teklif
+    triggerAge: 32
+    baseAge: 32
+    title: "Kralın Teklifi"
+    priority: 400
+    requiresFlag: turnuva_kazanildi
+    excludesFlag: evli
+
+    questionVariations:
+      - "Kral seni huzuruna çağırdı. Yanında kızı duruyor, gözleri seni ölçüyor. \"Cesaretini gördüm. Kızımı sana vermek istiyorum. Ama bu bir ödül değil, bir ittifak.\""
+
+    choices:
+      - textVariations:
+          - "Kabul et."
+        setsFlag: kral_kizi_evliligi
+        setsFlag2: add_wife
+        prestigeEffect: 20
+        outcomeText: "Kral gülümsedi. Artık sarayın bir parçasısın. {wife_name} sana mesafeli ama saygılı bir selam verdi."
+
+      - textVariations:
+          - "Önce onu tanımak isterim."
+        reqStats:
+          onur: 50
+        setsFlag: chain_kral_kizi_tanisma
+        outcomeText: "Kral şaşırdı: \"Alışılmadık bir istek. Pekâlâ, bahçede baş başa kalabilirsiniz.\""
+
+      - textVariations:
+          - "Reddet."
+        setsFlag: kral_kizini_reddetti
+        prestigeEffect: -20
+        outcomeText: "Kral soğudu. \"Bu saygısızlığı unutmayacağım,\" dedi. Odadan buz gibi bir havayla ayrıldın."
+
+  - id: p2_evlilik_kral_kizi_tanisma
+    triggerAge: 32
+    baseAge: 32
+    title: "Saray Bahçesinde"
+    priority: 410
+    chainGroup: kral_kizi_tanisma
+    requiresFlag: chain_kral_kizi_tanisma
+
+    questionVariations:
+      - "Kralın kızı sana bakmak istedi. Saray bahçesinde baş başa bırakıldınız. \"Babam seni seçti. Ben de senin ne kadar işe yarayacağını merak ediyorum,\" dedi."
+
+    choices:
+      - textVariations:
+          - "Dürüst ve sıcak davran."
+        setsFlag: kral_kizi_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Bakışları yumuşadı. Bu evlilik bir görevden fazlası olabilir. {wife_name} artık seninle."
+
+      - textVariations:
+          - "Statünü ve gücünü vurgula."
+        setsFlag: kral_kizi_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Etkilendiği belli. Güçlü bir eş arıyordu, seni buldu. {wife_name} artık seninle."
+
+  - id: p2_evlilik_kral_kizi_yemek
+    triggerAge: 34
+    baseAge: 34
+    title: "Kraliyet Yemeği (KK-1)"
+    priority: 420
+    requiresFlag: kral_kizi_evliligi
+
+    questionVariations:
+      - "Kral seni akşam yemeğine çağırdı. {wife_name} da orada. Kral masada krallığın geleceğinden bahsediyor, gözleri sende."
+
+    choices:
+      - textVariations:
+          - "Kralın sözlerine katıl, {wife_name}'i görmezden gel."
+        prestigeEffect: 5
+        outcomeText: "Kral memnun, ama {wife_name} sessizliğe gömüldü."
+
+      - textVariations:
+          - "{wife_name}'i savun, kendi görüşünü söyle."
+        outcomeText: "{wife_name} gülümsedi. Kral biraz şaşırdı ama dürüstlüğünü takdir etti."
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: TÜCCAR KIZI (Type 3)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_tuccar_kizi_lonca
+    triggerAge: 33
+    baseAge: 33
+    title: "Lonca Bağlantısı (TC-1)"
+    priority: 400
+    requiresFlag: tuccar_kizi_evliligi
+
+    questionVariations:
+      - "{wife_name}'in babası sana geldi. \"Oğlum, doğu limanında gemi kargomuz var. Sınırdan geçerken gümrük sorunu çıktı. Senin nüfuzunla bu kapıyı açabilir miyiz?\""
+
+    choices:
+      - textVariations:
+          - "Yardım et."
+        goldEffect: 300
+        setsFlag: lonca_baglantisi
+        outcomeText: "Kapılar açıldı, altınlar kasana doldu. Lonca artık sana borçlu."
+
+      - textVariations:
+          - "Komisyon iste."
+        goldEffect: 500
+        outcomeText: "Altınları aldın ama {wife_name} bu açgözlülüğünden dolayı senden soğudu."
+
+  - id: p2_evlilik_tuccar_kizi_lord_gozu
+    triggerAge: 35
+    baseAge: 35
+    title: "Lordun Gözünde Seçimin (TC-2)"
+    priority: 410
+    requiresFlag: tuccar_kizi_evliligi
+
+    questionVariations:
+      - "{lord_name} seni çağırdı. \"Bir tüccarın kızıyla mı evlendin? Bu seçim bir güç adamına yakışmıyor,\" dedi küçümseyerek."
+
+    choices:
+      - textVariations:
+          - "\"Stratejik bir seçim. Lonca bağlantısı değerli.\""
+        statLabel: "Kurnazlık"
+        reqStats:
+          kurnazlik: 5
+        prestigeEffect: 5
+        outcomeText: "{lord_name} bir süre düşündü. \"Makul,\" dedi sonunda."
+
+      - textVariations:
+          - "\"Bu benim özel hayatım.\""
+        prestigeEffect: -10
+        outcomeText: "{lord_name} güldü. \"{lord_motto} diyen bir adam için özel hayat yoktur.\""
+
+  # ═══════════════════════════════════════════════════════════
+  # ZİNCİR 11: KRAL HASTA VE TAHT KRİZİ
+  # ═══════════════════════════════════════════════════════════
+
+  - id: chain_taht_krizi_1_baslangic
+    triggerAge: 36
+    baseAge: 36
+    title: "Kral Hasta"
+    priority: 500
+
+    questionVariations:
+      - "Saraydan kara haber geldi. Kral yatağa düştü. Veliaht zayıf, lordlar fısıldaşıyor. Krallık büyük bir krizin eşiğinde."
+
+    choices:
+      - textVariations:
+          - "Veliahtı destekle."
+        setsFlag: chain_taht_krizi_vefali
+        outcomeText: "Sadakatini sundun. Veliaht sana minnettar ama lordlar sana şüpheyle bakıyor."
+
+      - textVariations:
+          - "Harekete geç — tahtta senin de hakkın olabilir."
+        reqStats:
+          liderlik: 7
+        setsFlag: chain_taht_krizi_hareket
+        outcomeText: "Gizli toplantılar başladı. Kılıçlar bileniyor."
+
+  - id: chain_taht_krizi_2_olum_yatagi
+    triggerAge: 37
+    baseAge: 37
+    title: "Ölüm Yatağı"
+    priority: 510
+    chainGroup: taht_krizi
+    requiresFlag: chain_taht_krizi_vefali
+
+    questionVariations:
+      - "Kral seni son kez yanına çağırdı. Elleri titriyor. \"Oğlum... ona sahip çıkmalısın. Bu krallığı bir arada tutacak olan sensin,\" diye fısıldadı."
+
+    choices:
+      - textVariations:
+          - "Söz ver ve vasiyeti onayla."
+        prestigeEffect: 15
+        setsFlag: vasiyet_onaylandi
+        outcomeText: "Kral huzur içinde gözlerini yumdu. Şimdi veliahtı tahta çıkarma vakti."
+
+  - id: chain_taht_krizi_3_haber_saklama
+    triggerAge: 37
+    baseAge: 37
+    title: "Haberi Sakla"
+    priority: 520
+    chainGroup: taht_krizi
+    requiresFlag: chain_taht_krizi_hareket
+
+    questionVariations:
+      - "Kral öldü ama henüz kimsenin haberi yok. Saray muhafızları senin emrinde. Haberi saklayıp orduyu toplamak için vaktin var."
+
+    choices:
+      - textVariations:
+          - "Haberi sakla, orduyu şehre sok."
+        setsFlag: taht_askeri_darbe
+        outcomeText: "Şehir sessiz bir işgale uğradı. Sabah olduğunda yeni kral sen olacaksın."
+
+  - id: chain_taht_krizi_4_mutlak_son
+    triggerAge: 38
+    baseAge: 38
+    title: "Tahtın Sahibi"
+    priority: 530
+    chainGroup: taht_krizi
+    requiresFlag: taht_askeri_darbe
+
+    questionVariations:
+      - "Güneş doğarken saray balkonuna çıktın. Halk şaşkın, lordlar öfkeli. Kılıcın kanlı, tacın ise parlıyor."
+
+    choices:
+      - textVariations:
+          - "Kendini kral ilan et."
+        setsFlag: isKing
+        prestigeEffect: 50
+        outcomeText: "Artık krallığın mutlak hakimi sensin. Ama unutma, taht kanla alınırsa kanla korunur."
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: ASİL SOYLU KIZI (Type 2)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_asil_kiz_baba_itiraz
+    triggerAge: 31
+    baseAge: 31
+    title: "Baba İtirazı (SL-1)"
+    priority: 400
+    excludesFlag: evli
+
+    questionVariations:
+      - "Bir asilzadenin kızıyla evlenmek istiyorsun ama babası mesafeli. \"Soy kütüğünü ve başarılarını anlat bakalım genç adam,\" diyor. Gözleri kılıcındaki çentiklerde."
+
+    choices:
+      - textVariations:
+          - "Düelloya davet et (Güçle kanıtla)."
+        reqStats:
+          guc: 6
+        statEffects:
+          guc: 1
+        setsFlag: asil_kiz_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Çeliğin sesi babayı ikna etti. \"Güçlü bir damat...\" dedi kılıcını kınına sokarken."
+
+      - textVariations:
+          - "Servetini ve topraklarını göster."
+        reqStats:
+          gold: 500
+        goldEffect: -200
+        setsFlag: asil_kiz_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Altın her kapıyı açar. Baba gülümseyerek kızının elini sana verdi."
+
+      - textVariations:
+          - "Onurlu geçmişini ve lorduna sadakatini anlat."
+        reqStats:
+          onur: 60
+        setsFlag: asil_kiz_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Onurun, en büyük çeyizin oldu. Baba saygıyla eğildi."
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: KÖY KIZI (Type 4)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_koy_kizi_tanisma
+    triggerAge: 30
+    baseAge: 30
+    title: "Köy Yolunda (KY-1)"
+    priority: 390
+    excludesFlag: evli
+
+    questionVariations:
+      - "Sıradan bir devriyede, pınarın başında bir köylü kızı gördün. Bakışlarında sarayda bulamadığın bir saflık var."
+
+    choices:
+      - textVariations:
+          - "Onunla konuş ve niyetini belli et."
+        setsFlag: koy_kizi_evliligi
+        setsFlag2: add_wife
+        outcomeText: "Saray protokollerini bir kenara bıraktın. {wife_name} artık seninle, sadakati sarsılmaz."
+
+      - textVariations:
+          - "Geç git, rütben buna izin vermez."
+        outcomeText: "Tozlu yollarda bir anı olarak kaldı."
+
+  - id: p2_evlilik_koy_kizi_saray_gozu
+    triggerAge: 34
+    baseAge: 34
+    title: "Sarayın Gözü (KY-2)"
+    priority: 400
+    requiresFlag: koy_kizi_evliligi
+
+    questionVariations:
+      - "Sarayda fısıldaşmalar var. \"Bir komutanın eşi nasıl olur da bir köylü olur?\" {lord_name} sana bakıyor."
+
+    choices:
+      - textVariations:
+          - "\"Onları umursama, o benim karım.\""
+        statEffects:
+          onur: 2
+        outcomeText: "{wife_name} sana minnetle baktı. Onurun arttı ama sarayda dedikodular bitmeyecek."
+
+      - textVariations:
+          - "Onu saraya uyumlu yapmaya çalış (Eğit)."
+        reqStats:
+          kurnazlik: 5
+        statEffects:
+          kurnazlik: 1
+        outcomeText: "Zamanla {wife_name} bir asilzade gibi davranmayı öğrendi. Ağızlar kapandı."
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: DUL KRALİÇE (Type 5)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_dul_kralice_taziye
+    triggerAge: 35
+    baseAge: 35
+    title: "Dul Kraliçe"
+    priority: 460
+    excludesFlag: evli
+
+    questionVariations:
+      - "Haber geldi: Komşu krallığın lordu öldü. Dul kraliçe tahtta tek başına. Bir taziye ziyareti hem onur hem de fırsat olabilir."
+
+    choices:
+      - textVariations:
+          - "Ziyarete git ve evlilik teklif et."
+        reqStats:
+          prestige: 60
+        statEffects:
+          kurnazlik: 1
+        setsFlag: kralice_evliligi
+        setsFlag2: add_wife
+        prestigeEffect: 30
+        outcomeText: "Cesaretin ve itibarın kraliçeyi etkiledi. Artık iki krallığın bağısın."
+
+      - textVariations:
+          - "Sadece taziye sun."
+        statEffects:
+          onur: 2
+        outcomeText: "Saygın arttı ama büyük bir politik fırsatı kaçırdın."
+
+  # ═══════════════════════════════════════════════════════════
+  # EVLİLİK SİSTEMİ: DÜŞMAN LORD KIZI (Type 6)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p2_evlilik_dusman_kizi_baris
+    triggerAge: 33
+    baseAge: 33
+    title: "Barış Aracı (DL-1)"
+    priority: 450
+    excludesFlag: evli
+
+    questionVariations:
+      - "Yenilen düşman lord bir elçi gönderdi: \"Savaşı bitirelim. Kızım {wife_name}'i sana gelin veriyorum, bu kan davası son bulsun.\""
+
+    choices:
+      - textVariations:
+          - "Kabul et — barış sağlansın."
+        setsFlag: dusman_kizi_evliligi
+        setsFlag2: add_wife
+        statEffects:
+          onur: 3
+        outcomeText: "İttifak kuruldu ama unutma; eski düşmanlar her zaman tetikte bekler."
+
+      - textVariations:
+          - "Reddet — başka şartlar iste."
+        prestigeEffect: 5
+        outcomeText: "Müzakereler tıkandı, kılıçlar tekrar çekilebilir."
+
+  # ═══════════════════════════════════════════════════════════
+  # FAZ 3 (YAŞ 40–50): YAŞLILIK VE MİRAS
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p3_cocuklar_rekabet
+    triggerAge: 43
+    baseAge: 43
+    title: "Çocuklar Arası Rekabet"
+    priority: 600
+
+    questionVariations:
+      - "Çocukların büyüdü ve aralarında bir gerginlik var. {child_name} ve kardeşi aynı toprak parçası için birbirlerine kılıç çektiler."
+
+    choices:
+      - textVariations:
+          - "Büyüğü destekle — düzen bozulmasın."
+        setsFlag: buyuk_desteklendi
+        outcomeText: "Düzen sağlandı ama küçüğün gözlerindeki kini gördün."
+
+      - textVariations:
+          - "Eşit böl — adaleti sağla."
+        reqStats:
+          liderlik: 6
+        outcomeText: "İkisi de homurdandı ama kılıçlarını kınlarına soktular."
+
+  - id: p3_soyagaci_sorgusu
+    triggerAge: 45
+    baseAge: 45
+    title: "Soyağacı Sorgusu"
+    priority: 610
+
+    questionVariations:
+      - "{lord_name} seni yanına çağırdı. \"Kaç evladın var {player_name}? Kim en güçlü? Mirasın kimin ellerinde yükselecek?\""
+
+    choices:
+      - textVariations:
+          - "Dürüstçe anlat."
+        outcomeText: "{lord_name} başını salladı: \"Güçlü varisler, güçlü krallık demektir.\""
+
+      - textVariations:
+          - "Onları olduğundan güçlü göster."
+        reqStats:
+          kurnazlik: 6
+        prestigeEffect: 10
+        outcomeText: "{lord_name} etkilendi. Çocuklarına daha büyük görevler vermeyi düşünüyor."
+
+  # ═══════════════════════════════════════════════════════════
+  # ZİNCİR 28: SON GÖREV (LORDLARA ÖZEL)
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p3_son_gorev_musakkaan
+    triggerAge: 48
+    baseAge: 48
+    title: "Kuzeyin Son Çeliği"
+    priority: 700
+    lordOnly: musakkaan
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name} sana bakıyor: \"Son kuzey isyancı birliğini ezme vakti geldi {player_name}. Bu senin jübile görevin olsun.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Kuzeyin soğuğunda son bir kez kılıç sallayacaksın."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} kılıcını kuşandı."
+
+  - id: p3_son_gorev_ugur
+    triggerAge: 48
+    baseAge: 48
+    title: "Şafağın Son Işığı"
+    priority: 700
+    lordOnly: kizilSafakUgur
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name} elini omzuna koydu: \"Güney sınırındaki son birlik senin komutanda. Onları evlerine, ya da ölüme götür.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Şafağın son ışığında orduyu yönetecek olan sensin."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} sancağı devraldı."
+
+  - id: p3_son_gorev_osmaniye
+    triggerAge: 48
+    baseAge: 48
+    title: "Dağ Geçidinin Kilidi"
+    priority: 700
+    lordOnly: demirYurekOsmaniye
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name}: \"Dağ geçidini kapatmamız lazım. Bu görev senin onurun ve son büyük imzan olacak.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Geçidin kilidi senin kılıcın olacak."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} dağlara doğru yola çıktı."
+
+  - id: p3_son_gorev_ahmet
+    triggerAge: 48
+    baseAge: 48
+    title: "Son Müzakere"
+    priority: 700
+    lordOnly: gonulcelenAhmet
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name} gülümsedi: \"Rakip lordla son bir görüşme. Kılıçsız ama yürekli. Bunu senden başka kimse yapamaz.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Kelimelerin kılıçtan keskin olduğu o masaya oturuyorsun."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} babasının diplomatik mirasını taşıyacak."
+
+  - id: p3_son_gorev_mehmet
+    triggerAge: 48
+    baseAge: 48
+    title: "Deli Bir Veda"
+    priority: 700
+    lordOnly: deliMehmet
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name} kahkaha attı: \"Tek başına git, kaos yarat ve dönme! En azından efsane gibi ölürsün!\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Deliliğin zirvesinde bir veda."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} bu çılgınlığa hazır mı?"
+
+  - id: p3_son_gorev_katili
+    triggerAge: 48
+    baseAge: 48
+    title: "Kral Katili'nin Mirası"
+    priority: 700
+    lordOnly: yigitKralKatili
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name}: \"Rakip olan o adamı bitir {player_name}. Krallığı temizle ve mirasını bırak.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Son bir infaz, son bir temizlik."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} celladın gölgesinde yürüyor."
+
+  - id: p3_son_gorev_emir
+    triggerAge: 48
+    baseAge: 48
+    title: "Kankusturan İnfazı"
+    priority: 700
+    lordOnly: kankusturanEmir
+    chainGroup: son_gorev
+
+    questionVariations:
+      - "{lord_name} kılıcını uzattı: \"Son infaz. Kendi ellerinle. Merhamet gösterme ki adın bin yıl unutulmasın.\""
+
+    choices:
+      - textVariations: ["Görevi kabul et."], setsFlag: efsanevi_yol, outcomeText: "Kendi ellerinle son kez kan dökeceksin."
+      - textVariations: ["Oğlum gitsin."], setsFlag: ogul_gorevde, outcomeText: "{child_name} babasının karanlık yolunda."
+
+  # ═══════════════════════════════════════════════════════════
+  # 50+ YAŞ: EFSANEVİ FİNALLER
+  # ═══════════════════════════════════════════════════════════
+
+  - id: p4_final_parcalanan_kita
+    triggerAge: 51
+    baseAge: 51
+    title: "Parçalanan Kıta"
+    priority: 800
+    requiresFlag: efsanevi_yol
+
+    questionVariations:
+      - "Kıta tamamen kaosa sürüklendi. Müttefiklerin birbirine düştü. {lord_name} öldü. Şimdi her şey senin kararına bağlı."
+
+    choices:
+      - textVariations:
+          - "Kendi krallığını ilan et."
+        setsFlag: isDead
+        deathReason: "Kıtanın yeni ve tek hükümdarı oldun ama bedeli çok ağır oldu. [EFSANEVİ FİNAL: TEK KRAL]"
+        outcomeText: "Taht senin, ama etrafın mezarlarla dolu."
+
+      - textVariations:
+          - "Barışı sağla ve her şeyi çocuklarına bırak."
+        setsFlag: isDead
+        deathReason: "Kıtaya huzur getirdin ve yatağında huzurla can verdin. [EFSANEVİ FİNAL: BİLGE DEDE]"
+        outcomeText: "İnsanlar seni adaletle anacak."
+
+  - id: p4_final_son_kis
+    triggerAge: 55
+    baseAge: 55
+    title: "Son Kış"
+    priority: 810
+    requiresFlag: ogul_gorevde
+
+    questionVariations:
+      - "Kar her yeri kapladı. {child_name} zaferle döndü ama sen artık çok yorgunsun. Gözlerin kapanıyor."
+
+    choices:
+      - textVariations:
+          - "Son vasiyetini açıkla."
+        setsFlag: isDead
+        deathReason: "Soyun bin yıl boyunca kıtayı yönetti. Adın mermer sütunlara kazındı. [EFSANEVİ FİNAL: EBEDİ HANEDAN]"
+        outcomeText: "Huzurla gözlerini yumdun."

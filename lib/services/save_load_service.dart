@@ -18,6 +18,7 @@ class SaveLoadService {
       'player': manager.player.toJson(),
       'flags': manager.flags.toJson(),
       'completedIds': manager.getCompletedIds().toList(),
+      'worldEngine': manager.worldEngine?.toJson(),
     };
     
     await prefs.setString(_saveKey, jsonEncode(saveData));
@@ -41,7 +42,6 @@ class SaveLoadService {
     manager.birthYear = data['birthYear'] ?? 26;
     
     // Player ve Flags nesnelerini güncellemek yerine içeriklerini aktarıyoruz
-    // GameManager'ın bunları yönetmesi daha sağlıklı
     final newPlayer = Player.fromJson(data['player']);
     _copyPlayerStats(newPlayer, manager.player);
     
@@ -49,6 +49,11 @@ class SaveLoadService {
     _copyFlags(newFlags, manager.flags);
     
     manager.setCompletedIds((data['completedIds'] as List).cast<String>());
+
+    // WorldEngine yüklemesi
+    if (data['worldEngine'] != null && manager.worldEngine != null) {
+      manager.worldEngine!.loadFromJson(data['worldEngine']);
+    }
     
     // Havuzu yenile (post-finale'deysen)
     if (manager.flags.phase != GamePhase.prefinale) {

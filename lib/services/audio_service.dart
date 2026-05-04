@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 
 class AudioService {
@@ -5,44 +7,53 @@ class AudioService {
   factory AudioService() => _instance;
   AudioService._internal();
 
+  // Windows native üzerinde audioplayers kütüphanesi thread çakışmalarına sebep olabildiği için
+  // Windows platformunda ses motorunu pasifize eden bir bayrak kullanıyoruz.
+  bool get _isAudioDisabledOnPlatform => !kIsWeb && Platform.isWindows;
+
   final AudioPlayer _bgmPlayer = AudioPlayer();
   final AudioPlayer _sfxPlayer = AudioPlayer();
 
   bool _isMuted = false;
 
   Future<void> playBGM(String path) async {
-    if (_isMuted) return;
+    if (_isMuted || _isAudioDisabledOnPlatform) return;
     try {
       await _bgmPlayer.setReleaseMode(ReleaseMode.loop);
       await _bgmPlayer.play(AssetSource(path));
     } catch (e) {
-      print("AudioService: BGM error: $e");
+      debugPrint("AudioService: BGM play error (Safe Catch): $e");
     }
   }
 
   Future<void> stopBGM() async {
+    if (_isAudioDisabledOnPlatform) return;
     try {
       await _bgmPlayer.stop();
     } catch (e) {
-      print("AudioService: BGM stop error: $e");
+      debugPrint("AudioService: BGM stop error: $e");
     }
   }
 
   Future<void> playSFX(String path) async {
-    if (_isMuted) return;
+    if (_isMuted || _isAudioDisabledOnPlatform) return;
     try {
       await _sfxPlayer.play(AssetSource(path));
     } catch (e) {
-      print("AudioService: SFX error: $e");
+      debugPrint("AudioService: SFX error (Safe Catch): $e");
     }
   }
 
   void toggleMute() {
     _isMuted = !_isMuted;
-    if (_isMuted) {
-      _bgmPlayer.pause();
-    } else {
-      _bgmPlayer.resume();
+    try {
+      if (_isMuted || _isAudioDisabledOnPlatform) {
+        _bgmPlayer.pause();
+      } else {
+        _bgmPlayer.resume();
+      }
+    } catch (e) {
+      debugPrint("AudioService: Mute toggle error: $e");
     }
   }
 

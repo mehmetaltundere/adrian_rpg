@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'world_condition.dart';
 
 class Choice {
   final List<String> textVariations;
@@ -16,10 +17,11 @@ class Choice {
   final String? outcomeText; // Seçim sonrası gösterilecek hikaye/sonuç metni
   final String? deathReason; // Ölüm sebebi (infaz, giyotin vb.)
   
-  final double? successChance; 
+  final double? successChance;
   final String? failOutcomeText;
   final String? failDeathReason;
   final String? failSetsFlag;
+  final List<WorldEffect> worldEffects; // Engine faksiyon statlarına doğrudan etki
 
   const Choice({
     required this.textVariations,
@@ -35,10 +37,11 @@ class Choice {
     this.maxStats,
     this.outcomeText,
     this.deathReason,
-    this.successChance, // 0.0 ile 1.0 arası başarı ihtimali
+    this.successChance,
     this.failOutcomeText,
     this.failDeathReason,
     this.failSetsFlag,
+    this.worldEffects = const [],
   });
 
   String randomText() =>
