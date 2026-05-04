@@ -233,6 +233,8 @@ class GameManager {
           if (e.requiresAliveLords.any((l) => flags.deadLords.contains(l))) return false;
           if (e.requiresDeadLords.any((l) => !flags.deadLords.contains(l))) return false;
           if (e.minPrestige > 0 && flags.prestige < e.minPrestige) return false;
+          if (e.minGold > 0 && flags.gold < e.minGold) return false;
+          if (e.maxTension > 0 && flags.tension > e.maxTension) return false;
           if (e.minAge > 0 && player.age < e.minAge) return false;
           if (e.maxAge > 0 && player.age > e.maxAge) return false;
 
@@ -372,6 +374,31 @@ class GameManager {
     }
     if (flags.tension < 0) flags.tension = 0;
 
+    // Post-finale: her zincir dışı eventte gerilim 3 azalır (doğal yatışma)
+    if (flags.phase != GamePhase.prefinale && flags.activeChain == null) {
+      flags.tension = (flags.tension - 3).clamp(0, 200);
+    }
+
+    // Altın tabanı: -1000'in altına düşmez; borç flagı
+    if (flags.gold < -1000) flags.gold = -1000;
+    if (flags.gold < 0) {
+      flags.set('altin_borclu');
+    } else {
+      flags.clear('altin_borclu');
+    }
+
+    // Gerilim eşikleri
+    if (flags.tension >= 70) {
+      flags.set('yuksek_gerilim');
+    } else {
+      flags.clear('yuksek_gerilim');
+    }
+    if (flags.tension >= 90) {
+      flags.set('kritik_gerilim');
+    } else {
+      flags.clear('kritik_gerilim');
+    }
+
     // SFX Oynat
     AudioService().playSFX('audio/click.mp3');
 
@@ -388,9 +415,25 @@ class GameManager {
         _generateWife(event);
       } else if (flagToSet == 'add_child') {
         _generateChild();
+        if (flags.children.length >= 3) flags.set('uc_cocuk_var');
       } else if (flagToSet == 'make_king') {
         flags.isKing = true;
         player.overrideRutbe = 'Kral';
+      } else if (flagToSet == 'veliaht_buyuk') {
+        final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
+        if (living.isNotEmpty) flags.veliahtId = living.first.id;
+      } else if (flagToSet == 'veliaht_yetenekli') {
+        final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
+        if (living.isNotEmpty) {
+          flags.veliahtId = living.reduce((a, b) {
+            final tA = a.statlar.values.fold(0, (s, v) => s + v);
+            final tB = b.statlar.values.fold(0, (s, v) => s + v);
+            return tA >= tB ? a : b;
+          }).id;
+        }
+      } else if (flagToSet == 'veliaht_kucuk') {
+        final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
+        if (living.length >= 2) flags.veliahtId = living.last.id;
       } else if (flagToSet.startsWith('kill_lord_')) {
         final lordName = flagToSet.replaceFirst('kill_lord_', '');
         for (var lord in LordFaction.values) {
@@ -473,6 +516,7 @@ class GameManager {
       karakter: _pick(['sessiz', 'guclu', 'hesapci', 'duygusal', 'kibirli', 'sadik']),
     );
     flags.wives.add(wife);
+    flags.wivesCount = flags.wives.length;
     flags.sessionWifeName = wife.isim; // Template çözümü için
   }
 
@@ -707,6 +751,7 @@ class GameManager {
     flags.tension = 0;
     flags.isKing = false;
     flags.wivesCount = 0;
+    flags.veliahtId = null;
     flags.activeChain = null;
     flags.isDead = false;
     flags.clearAll();

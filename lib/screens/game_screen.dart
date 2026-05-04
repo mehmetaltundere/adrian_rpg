@@ -454,14 +454,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Yetenekler', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 12, fontWeight: FontWeight.bold)),
-              if (_game.flags.gold > 0)
-                Text('💰 ${_game.flags.gold}', style: const TextStyle(color: _gold, fontSize: 11)),
-            ],
-          ),
+          Text('Yetenekler', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 12, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           ...activeStats.map((e) {
             final ratio = (e.value / 10).clamp(0.0, 1.0);
@@ -529,11 +522,24 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                 if (_game.flags.phase != GamePhase.prefinale) ...[
                   const SizedBox(height: 3),
                   Row(children: [
-                    Text('PRESTİJ ', style: TextStyle(color: _inkDim, fontSize: 9)),
+                    Text('👑 ', style: TextStyle(fontSize: 9)),
                     Text('${_game.flags.prestige}', style: const TextStyle(color: _goldBr, fontSize: 9, fontWeight: FontWeight.bold)),
-                    const SizedBox(width: 10),
-                    Text('TANSİYON ', style: TextStyle(color: _inkDim, fontSize: 9)),
-                    Text('${_game.flags.tension}', style: const TextStyle(color: Color(0xFFCC4444), fontSize: 9, fontWeight: FontWeight.bold)),
+                    const SizedBox(width: 8),
+                    Text('💰 ', style: TextStyle(fontSize: 9)),
+                    Text('${_game.flags.gold}', style: TextStyle(
+                      color: _game.flags.gold < 0 ? const Color(0xFFCC4444) : _gold,
+                      fontSize: 9, fontWeight: FontWeight.bold,
+                    )),
+                    const SizedBox(width: 8),
+                    Text('⚡ ', style: TextStyle(fontSize: 9)),
+                    Text('${_game.flags.tension}', style: TextStyle(
+                      color: _game.flags.tension >= 70
+                          ? const Color(0xFFCC2222)
+                          : _game.flags.tension >= 40
+                              ? const Color(0xFFCC8822)
+                              : const Color(0xFF88CC44),
+                      fontSize: 9, fontWeight: FontWeight.bold,
+                    )),
                   ]),
                 ],
               ],
@@ -560,7 +566,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildMenuBtn(Icons.family_restroom, 'Ailem', () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => FamilyTreeScreen(flags: _game.flags)));
+          Navigator.push(context, MaterialPageRoute(builder: (context) => FamilyTreeScreen(game: _game)));
         }),
         const SizedBox(height: 12),
         _buildMenuBtn(Icons.public, 'Dünya Durumu', () {
@@ -912,6 +918,14 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
 
   // Kilitli şık için tematik Türkçe mesaj üret
   String? _lockReason(Choice choice) {
+    // Prestij kontrolü
+    if (choice.minPrestige > 0 && _game.flags.prestige < choice.minPrestige) {
+      return '👑 Prestijin yeterli değil (gereken: ${choice.minPrestige})...';
+    }
+    // Altın kontrolü
+    if (choice.minGold > 0 && _game.flags.gold < choice.minGold) {
+      return '💰 Yeterli altının yok (gereken: ${choice.minGold})...';
+    }
     // reqStats kontrolü
     if (choice.reqStats != null) {
       for (var entry in choice.reqStats!.entries) {
@@ -960,7 +974,13 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
     final choice = event.choices[i];
     
     bool canSelect = true;
-    if (choice.reqStats != null) {
+    if (choice.minPrestige > 0 && _game.flags.prestige < choice.minPrestige) {
+      canSelect = false;
+    }
+    if (canSelect && choice.minGold > 0 && _game.flags.gold < choice.minGold) {
+      canSelect = false;
+    }
+    if (canSelect && choice.reqStats != null) {
       for (var entry in choice.reqStats!.entries) {
         if ((_game.player.rawStats[entry.key] ?? 0) < entry.value) {
           canSelect = false; break;

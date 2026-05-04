@@ -14,6 +14,8 @@ class Choice {
 
   final Map<String, int>? reqStats; // Minimum stat gereksinimleri (örn: {'kurnazlik': 4})
   final Map<String, int>? maxStats; // Maksimum stat sınırı (örn: {'yigitlik': 6} -> yiğitlik 7 ise seçemez)
+  final int minPrestige; // Şıkkı seçmek için gereken minimum prestij
+  final int minGold;     // Şıkkı seçmek için gereken minimum altın
   final String? outcomeText; // Seçim sonrası gösterilecek hikaye/sonuç metni
   final String? deathReason; // Ölüm sebebi (infaz, giyotin vb.)
   
@@ -35,6 +37,8 @@ class Choice {
     this.tensionEffect = 0,
     this.reqStats,
     this.maxStats,
+    this.minPrestige = 0,
+    this.minGold     = 0,
     this.outcomeText,
     this.deathReason,
     this.successChance,

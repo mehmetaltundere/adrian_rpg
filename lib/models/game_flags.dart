@@ -13,6 +13,7 @@ class GameFlags {
   int gold = 0;
   bool isKing = false;
   int wivesCount = 0;
+  String? veliahtId; // Designated heir child id
 
   String? activeChain;
   bool isDead = false;
@@ -54,6 +55,22 @@ class GameFlags {
     lordToprak.updateAll((_, _) => 3);
     aktifZincirAsama = 0;
     sessionWifeName = null;
+    veliahtId = null;
+  }
+
+  // Veliaht getter — veliahtId varsa o çocuk, yoksa en yüksek statlı canlı çocuk
+  Child? get heir {
+    final living = children.where((c) => c.hayatta && !c.gizli).toList();
+    if (living.isEmpty) return null;
+    if (veliahtId != null) {
+      final designated = living.where((c) => c.id == veliahtId).firstOrNull;
+      if (designated != null) return designated;
+    }
+    return living.reduce((a, b) {
+      final tA = a.statlar.values.fold(0, (s, v) => s + v);
+      final tB = b.statlar.values.fold(0, (s, v) => s + v);
+      return tA >= tB ? a : b;
+    });
   }
 
   // Kullanışlı bayraklar
@@ -72,6 +89,7 @@ class GameFlags {
         'gold': gold,
         'isKing': isKing,
         'wivesCount': wivesCount,
+        'veliahtId': veliahtId,
         'activeChain': activeChain,
         'isDead': isDead,
         'deathReason': deathReason,
@@ -100,6 +118,7 @@ class GameFlags {
     gf.gold = json['gold'] ?? 0;
     gf.isKing = json['isKing'] ?? false;
     gf.wivesCount = json['wivesCount'] ?? 0;
+    gf.veliahtId = json['veliahtId'];
     gf.activeChain = json['activeChain'];
     gf.isDead = json['isDead'] ?? false;
     gf.deathReason = json['deathReason'];
@@ -154,6 +173,7 @@ class GameFlags {
     gold = source.gold;
     isKing = source.isKing;
     wivesCount = source.wivesCount;
+    veliahtId = source.veliahtId;
     activeChain = source.activeChain;
     isDead = source.isDead;
     deathReason = source.deathReason;

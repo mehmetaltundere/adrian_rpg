@@ -28,6 +28,8 @@ class GameEvent {
   final LordFaction? allyLordForEvent;
 
   final int minPrestige;
+  final int minGold;     // Olayın görünmesi için gereken minimum altın
+  final int maxTension;  // Olayın görünmesi için gereken maksimum gerilim (0 = sınırsız)
   final int minAge;
   final int maxAge; // 0 = sınırsız
 
@@ -53,6 +55,8 @@ class GameEvent {
     this.enemyLordForEvent,
     this.allyLordForEvent,
     this.minPrestige = 0,
+    this.minGold     = 0,
+    this.maxTension  = 0,
     this.minAge      = 0,
     this.maxAge      = 0,
     this.priority = 0,
