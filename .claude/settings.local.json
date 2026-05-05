@@ -7,7 +7,15 @@
       "Bash(flutter analyze *)",
       "Bash(findstr *)",
       "Bash(powershell -Command \"\\(Get-Content lib\\\\data\\\\post_finale_events.dart | Measure-Object -Line\\).Lines\")",
-      "Bash(powershell -Command \"Get-Content lib\\\\data\\\\post_finale_events.dart | Select-Object -Last 10\")"
+      "Bash(powershell -Command \"Get-Content lib\\\\data\\\\post_finale_events.dart | Select-Object -Last 10\")",
+      "Bash(awk -F: '{print $3}')",
+      "Bash(sort -k2 -n)",
+      "Bash(awk '/phaseOnly: GamePhase\\\\.phase3,/{p=1} p && /id:/{id=$2} p && /requiresFlag:|excludesFlag:/{next} p && /priority:/{print id; p=0}' lib/data/post_finale_events.dart)",
+      "Bash(awk '/GameEvent\\\\\\(/{p=1; text=\"\"} p{text=text\"\\\\n\"$0} /phaseOnly: GamePhase\\\\.phase3,/{phase3=1} phase3 && /^[ ]*\\\\\\),/{if\\(!\\(text ~ /requiresFlag:/\\)\\){print text} p=0; phase3=0}' lib/data/post_finale_events.dart)",
+      "Bash(awk '/requiresFlag.*make_king/{flag=1; context=\"\"} flag{context=context\"\\\\n\"$0} /id:|title:|triggerAge:|setsFlag.*add_wife/{print}' lib/data/post_finale_events.dart)",
+      "Bash(awk -F: '{print $2}')",
+      "Bash(awk '/phaseOnly: GamePhase\\\\.phase3,/{p=1} p && /triggerAge:/{print $2} p && /^    \\\\\\),/{p=0}' lib/data/post_finale_events.dart)",
+      "Bash(awk '/phaseOnly: GamePhase\\\\.phase3,/{p=1} p && /triggerAge:/{ages[$2]++} p && /^    \\\\\\),/{p=0} END{for\\(a in ages\\) print a, ages[a]}' lib/data/post_finale_events.dart)"
     ]
   }
 }

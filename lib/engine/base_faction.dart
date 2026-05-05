@@ -24,11 +24,11 @@ abstract class BaseFaction implements ITickable {
 
   BaseFaction({
     required this.id,
-    int militaryPower = 50,
+    int militaryPower = 35,
     int wealth = 100,
     int reputation = 50,
     int lordAge = 35,
-    int lordHealth = 100,
+    int lordHealth = 60,
   })  : _militaryPower = militaryPower,
         _wealth = wealth,
         _reputation = reputation,

@@ -291,12 +291,13 @@ class _LordCardState extends State<_LordCard> {
     final tc = f.themeColor;
     final tr = f.toprakRengi;
 
-    final guc     = (flags.lordGuc[f]    ?? 50).clamp(0, 200);
-    final saglik  = (flags.lordSaglik[f] ?? 100).clamp(0, 100);
+    final guc     = (flags.lordGuc[f]    ?? 35).clamp(0, 200);
+    final saglik  = (flags.lordSaglik[f] ?? 60).clamp(0, 100);
+    final yas     = flags.lordYas[f]     ?? 35;
     final toprak  = flags.lordToprak[f]  ?? 3;
 
-    final gucFrac   = (guc / 100.0).clamp(0.0, 1.0);
-    final saglikFrac = saglik / 100.0;
+    final gucFrac    = (guc / 100.0).clamp(0.0, 1.0);
+    final saglikFrac = (saglik / 60.0).clamp(0.0, 1.0);
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -411,6 +412,17 @@ class _LordCardState extends State<_LordCard> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
+                                    // Yaş
+                                    Row(
+                                      children: [
+                                        const Text('Y',
+                                          style: TextStyle(color: Color(0xFF9999BB), fontSize: 8, fontWeight: FontWeight.bold)),
+                                        const SizedBox(width: 3),
+                                        Text('$yas',
+                                          style: const TextStyle(color: Color(0xFFBBAA88), fontSize: 8)),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
                                     // Güç bar
                                     _MiniBar(
                                       label: 'G',

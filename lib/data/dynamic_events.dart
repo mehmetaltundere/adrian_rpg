@@ -12,19 +12,29 @@ class DynamicEventFactory {
     final age = gm.player.age;
     final myLord = gm.flags.chosenLord;
 
+    // Aktif zincir sırasında dinamik olaylar zinciri keser, bastır
+    if (gm.flags.activeChain != null) return null;
+
+    final involved = myLord != null &&
+        (trigger.primary == myLord || trigger.secondary == myLord);
+
     switch (trigger.type) {
       case 'war_declared':
+        if (!involved) return null;
         return _warDeclared(trigger, age, myLord);
+      case 'peace_achieved':
+        if (!involved) return null;
+        return _peaceAchieved(trigger, age, myLord);
+      case 'alliance_formed':
+        if (!involved) return null;
+        return _allianceFormed(trigger, age, myLord);
+      case 'tribute_demanded':
+        if (!involved) return null;
+        return _tributeDemanded(trigger, age, myLord);
       case 'lord_killed':
         return _lordKilled(trigger, age, myLord);
-      case 'alliance_formed':
-        return _allianceFormed(trigger, age, myLord);
       case 'lord_at_risk':
         return _lordAtRisk(trigger, age, myLord);
-      case 'peace_achieved':
-        return _peaceAchieved(trigger, age, myLord);
-      case 'tribute_demanded':
-        return _tributeDemanded(trigger, age, myLord);
       case 'lord_powerful':
         return _lordPowerful(trigger, age, myLord);
       default:

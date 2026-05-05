@@ -1062,7 +1062,6 @@ List<GameEvent> buildPostFinaleEvents() {
           prestigeEffect: 15,
           setsFlag: 'add_child',
           setsFlag2: 'ikinci_cocuk_oldu',
-          clearsFlag: 'veliaht_buyuk',
           outcomeText: 'Büyük çocuk veliaht. Küçük... küçük büyüyüp bu kararı sorgulayabilir. Ama kural net.',
         ),
         Choice(
@@ -1304,6 +1303,7 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 39,
       baseAge: 39,
       chainGroup: 'throne_crisis',
+      requiresFlag: 'chain_throne_crisis',
       priority: 100,
       questionVariations: [
         'Kral öldü. Duman dağıldı. Artık taht kimin, saray kimin, güç kimin — herkes biliyor. Sana ne kaldı bu fırtınadan?',
@@ -3776,6 +3776,7 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 41,
       baseAge: 41,
       phaseOnly: GamePhase.phase3,
+      excludesFlag: 'uc_cocuk_var',
       priority: 50,
       questionVariations: [
         'Eşin {wife_name} sana sağlıklı bir varis verdi. Ancak sarayda bebeğe yönelik tehditler seziyorsun.',

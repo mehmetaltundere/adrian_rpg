@@ -93,6 +93,11 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
 
     _isEventActive = false; // Zaman sayacı targetYear'a gelince event başlatır
 
+    // Post-finale'ye geçişte eventFlowProvider'ı taze duruma getir
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(eventFlowProvider.notifier).reset();
+    });
+
     // Oyun Zamanı Sayacı (Zaman akışı)
     _gameTimeTimer = Timer.periodic(const Duration(milliseconds: 30), (timer) {
       if (!_isEventActive && !_showOutcome && !_isTimeUserPaused && !_isFinaleParchmentActive) {
@@ -114,14 +119,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
           } else if (!_game.isFinale && _game.totalEvents > 0 && _game.currentIndex < _game.totalEvents) {
             final event = _game.currentEvent;
             int targetYear = _game.birthYear + event.triggerAge;
-            
-            // Eğer yıl geldiyse ve henüz olay aktif değilse başlat
             if (_game.currentYear >= targetYear) {
               _isEventActive = true;
               _fadeCtrl.reset();
               _fadeCtrl.forward();
               _startTyping();
             }
+          } else if (!_game.isFinale && _game.totalEvents == 0 &&
+              _game.flags.phase != GamePhase.prefinale) {
+            // Post-finale pool boş (bu yaşta event yok) → fallback göster
+            _isEventActive = true;
+            _fadeCtrl.reset();
+            _fadeCtrl.forward();
+            _startTyping();
           }
         });
       }
@@ -219,7 +229,8 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
       _startTypingFinale();
       return;
     }
-    if (_game.isFinished) {
+    // Post-finale'de boş pool = oyun bitmedi, fallback ile yaş ilerlet
+    if (_game.isFinished && _game.flags.phase == GamePhase.prefinale) {
       Navigator.pushReplacement(context,
           PageRouteBuilder(
             pageBuilder: (_, anim, __) => ResultScreen(game: _game),
@@ -874,9 +885,10 @@ Sana yemin teklif ediyorlar. Kaderini sen seçeceksin.''';
                     onTap: () {
                       _game.chooseLord(lord);
                       _game.beginPostFinale();
+                      ref.read(eventFlowProvider.notifier).reset();
                       setState(() {
                         _isFinaleParchmentActive = false;
-                        _selectedChoice = null; // UI kilidini burada da garantiye al
+                        _selectedChoice = null;
                       });
                     },
                     child: Container(

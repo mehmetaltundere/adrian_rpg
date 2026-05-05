@@ -188,6 +188,8 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
   Widget _buildWifeCard(Wife wife) {
     final sourceLabel = _sourceLabel(wife.kaynak);
     final sourceColor = _sourceColor(wife.kaynak);
+    final yillarEvli = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili : 0;
+    final wifeAge    = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili + 25 : 25;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
@@ -224,6 +226,12 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
                     const SizedBox(width: 6),
                     const Text('✝', style: TextStyle(color: _inkDim, fontSize: 12)),
                   ],
+                ]),
+                const SizedBox(height: 4),
+                Row(children: [
+                  _badge('$wifeAge yaş', _inkDim),
+                  const SizedBox(width: 6),
+                  if (yillarEvli > 0) _badge('$yillarEvli yıldır evli', _inkDim),
                 ]),
                 const SizedBox(height: 6),
                 _labeledBar('Sadakat', wife.sadakat),

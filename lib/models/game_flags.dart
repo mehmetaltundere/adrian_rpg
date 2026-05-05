@@ -24,7 +24,8 @@ class GameFlags {
   final Set<LordFaction> deadLords = {};
 
   final Map<LordFaction, int> lordGuc    = {for (final l in LordFaction.values) l: 50};
-  final Map<LordFaction, int> lordSaglik = {for (final l in LordFaction.values) l: 100};
+  final Map<LordFaction, int> lordSaglik = {for (final l in LordFaction.values) l: 60};
+  final Map<LordFaction, int> lordYas    = {for (final l in LordFaction.values) l: 35};
   final Map<LordFaction, int> lordRelations = {for (final l in LordFaction.values) l: 0};
 
   // Dünya simülasyonu — savaş state makinesi
@@ -48,7 +49,8 @@ class GameFlags {
     children.clear();
     deadLords.clear();
     lordGuc.updateAll((_, _) => 50);
-    lordSaglik.updateAll((_, _) => 100);
+    lordSaglik.updateAll((_, _) => 60);
+    lordYas.updateAll((_, _) => 35);
     lordRelations.updateAll((_, _) => 0);
     activeWars.clear();
     alliances.clear();
@@ -98,6 +100,7 @@ class GameFlags {
         'deadLords': deadLords.map((l) => l.name).toList(),
         'lordGuc': lordGuc.map((key, value) => MapEntry(key.name, value)),
         'lordSaglik': lordSaglik.map((key, value) => MapEntry(key.name, value)),
+        'lordYas': lordYas.map((key, value) => MapEntry(key.name, value)),
         'lordRelations': lordRelations.map((key, value) => MapEntry(key.name, value)),
         'lordToprak': lordToprak.map((key, value) => MapEntry(key.name, value)),
         'activeWars': activeWars,
@@ -141,6 +144,11 @@ class GameFlags {
         gf.lordSaglik[LordFaction.values.firstWhere((f) => f.name == k)] = v;
       });
     }
+    if (json['lordYas'] != null) {
+      (json['lordYas'] as Map).forEach((k, v) {
+        gf.lordYas[LordFaction.values.firstWhere((f) => f.name == k)] = v;
+      });
+    }
     if (json['lordRelations'] != null) {
       (json['lordRelations'] as Map).forEach((k, v) {
         gf.lordRelations[LordFaction.values.firstWhere((f) => f.name == k)] = v;
@@ -182,6 +190,7 @@ class GameFlags {
     deadLords.clear(); deadLords.addAll(source.deadLords);
     lordGuc.clear(); lordGuc.addAll(source.lordGuc);
     lordSaglik.clear(); lordSaglik.addAll(source.lordSaglik);
+    lordYas.clear(); lordYas.addAll(source.lordYas);
     lordRelations.clear(); lordRelations.addAll(source.lordRelations);
     lordToprak.clear(); lordToprak.addAll(source.lordToprak);
     activeWars.clear(); activeWars.addAll(source.activeWars);

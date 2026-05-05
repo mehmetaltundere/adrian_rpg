@@ -105,10 +105,11 @@ class WorldEngineNotifier extends Notifier<WorldEngineState> {
       }
     }
 
-    // 2. Askeri güç ve lord sağlığı
+    // 2. Askeri güç, lord sağlığı ve yaş
     for (final f in _engine.factions) {
       flags.lordGuc[f.id]    = f.militaryPower;
       flags.lordSaglik[f.id] = f.lordHealth;
+      flags.lordYas[f.id]    = f.lordAge;
     }
 
     // 3. Aktif savaşlar (A_vs_B formatı, tekilleştirilmiş)

@@ -108,6 +108,23 @@ class GameManager {
     res = res.replaceAll('{child_name}',
         flags.children.isNotEmpty ? flags.children.last.isim : 'Küçük Varis');
 
+    // Çocuk yaşı: doğum yılından hesapla
+    if (flags.children.isNotEmpty) {
+      final childAge = currentYear - flags.children.last.dogumYili;
+      res = res.replaceAll('{child_age}', childAge > 0 ? '$childAge' : '1');
+    } else {
+      res = res.replaceAll('{child_age}', '?');
+    }
+
+    // Eş yaşı: başlangıç tahmini (evlilik yılı + 25 = yaklaşık yaş)
+    if (flags.wives.isNotEmpty) {
+      final wifeAge = currentYear - flags.wives.last.evlilikYili + 25;
+      res = res.replaceAll('{wife_age}', wifeAge > 0 ? '$wifeAge' : '25');
+    } else {
+      res = res.replaceAll('{wife_age}', '?');
+    }
+
+    // Ölü lord güvenlik kontrolü: event düşman lordunu kontrol et
     if (flags.chosenLord != null) {
       res = res
           .replaceAll('{lord_name}',  flags.chosenLord!.displayName)
@@ -125,9 +142,11 @@ class GameManager {
     }
 
     final enemy = event?.enemyLordForEvent;
+    // Ölen lord düşman olarak gösterilmesin
+    final enemyAlive = enemy != null && !flags.deadLords.contains(enemy);
     res = res
-        .replaceAll('{enemy_lord_name}',  enemy?.displayName  ?? 'Düşman Lord')
-        .replaceAll('{enemy_lord_motto}', enemy?.motto        ?? '...');
+        .replaceAll('{enemy_lord_name}',  enemyAlive ? enemy.displayName  : 'Düşman')
+        .replaceAll('{enemy_lord_motto}', enemyAlive ? enemy.motto        : '...');
 
     final ally = event?.allyLordForEvent;
     res = res.replaceAll('{ally_lord_name}', ally?.displayName ?? 'Müttefik Lord');
@@ -218,8 +237,8 @@ class GameManager {
             if (e.excludesFlag != null && flags.has(e.excludesFlag!)) return false;
             return true;
           } else {
-            // Aktif zincir yoksa, zincire özel olan follow-up eventleri filtrele (sadece başlangıçlara izin ver)
-            if (e.chainGroup != null && e.requiresFlag != null) return false;
+            // Aktif zincir yoksa, chainGroup olan HİÇBİR event gösterilmez
+            if (e.chainGroup != null) return false;
           }
 
           if (e.lordOnly != null) {
@@ -509,8 +528,9 @@ class GameManager {
       id: const Uuid().v4(),
       isim: name,
       kaynak: source,
+      evlilikYili: currentYear,
       dogurganlik: _rng.nextInt(101),
-      sadakat: 50 + _rng.nextInt(51), // Başlangıç sadakati 50-100
+      sadakat: 50 + _rng.nextInt(51),
       zeka: _rng.nextInt(81),
       hirs: _rng.nextInt(71),
       karakter: _pick(['sessiz', 'guclu', 'hesapci', 'duygusal', 'kibirli', 'sadik']),
@@ -760,6 +780,9 @@ class GameManager {
     _currentIndex = 0;
     _postFinaleEventCount = 0;
     worldNews.clear();
+    newsQueue.clear();
+    worldEngine?.newsQueue.clear();
+    worldEngine?.triggers.clear();
 
     _buildPreFinaleEvents();
     
