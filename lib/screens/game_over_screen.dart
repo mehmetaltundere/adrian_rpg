@@ -42,8 +42,16 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final legacyScore = LegacyService.calculateLegacyScore(widget.game.player, widget.game.flags);
+    final legacyScore    = LegacyService.calculateLegacyScore(widget.game.player, widget.game.flags);
     final isNaturalDeath = widget.game.player.age >= 50;
+    final isKing         = widget.game.flags.isKing;
+    final wives          = widget.game.flags.wives;
+    final children       = widget.game.flags.children;
+
+    // Renk teması: kral → altın, normal → kırmızı
+    const heroColor  = Color(0xFF8A2E2E);
+    const kingColor  = Color(0xFFBFA030);
+    final accentColor = isKing ? kingColor : heroColor;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0A0505),
@@ -55,17 +63,24 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // ── İkon ──────────────────────────────────────────────────
                 Icon(
-                  isNaturalDeath ? Icons.hourglass_empty : Icons.water_drop,
-                  color: const Color(0xFF8A2E2E),
+                  isKing
+                      ? Icons.workspace_premium
+                      : (isNaturalDeath ? Icons.hourglass_empty : Icons.water_drop),
+                  color: accentColor,
                   size: 64,
                 ),
                 const SizedBox(height: 24),
+
+                // ── Başlık ─────────────────────────────────────────────────
                 Text(
-                  isNaturalDeath ? 'YOLUN SONU' : 'ÖLÜM SİZİ BULDU',
+                  isKing && isNaturalDeath
+                      ? 'KRAL\'IN SON GÜNÜ'
+                      : (isNaturalDeath ? 'YOLUN SONU' : 'ÖLÜM SİZİ BULDU'),
                   style: GoogleFonts.cinzel(
-                    color: const Color(0xFF8A2E2E),
-                    fontSize: 32,
+                    color: accentColor,
+                    fontSize: 30,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 4,
                   ),
@@ -74,7 +89,9 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                 const SizedBox(height: 16),
                 Text(
                   isNaturalDeath
-                      ? 'Yıllar geçti, kılıcınız paslandı ve gücünüz tükendi. Ancak adınız Adrian topraklarında yankılanmaya devam edecek.'
+                      ? (isKing
+                          ? 'Taç ağırdı, omuz dayanıklıydı. Bir ömür boyunca kıtayı yönettiniz. Adınız tarihe geçti — iyi ya da kötü, sonsuza kadar orada.'
+                          : 'Yıllar geçti, kılıcınız paslandı ve gücünüz tükendi. Ancak adınız Adrian topraklarında yankılanmaya devam edecek.')
                       : (widget.game.flags.deathReason ?? 'Yanlış bir karar verdiniz. Kaderinizin iplikleri burada koptu. Ancak zaman, doğru kararları verenler için baştan akabilir.'),
                   style: GoogleFonts.crimsonText(
                     color: const Color(0xFFD4C9B0).withValues(alpha: 0.7),
@@ -84,22 +101,24 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 32),
-                // Hayat Özeti (Yeni)
+
+                // ── Hayat Özeti ────────────────────────────────────────────
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   margin: const EdgeInsets.only(bottom: 24),
                   decoration: BoxDecoration(
                     color: const Color(0xFF151010),
-                    border: Border.all(color: const Color(0xFF3D2800)),
-                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: accentColor.withValues(alpha: 0.4)),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Column(
                     children: [
                       Text('HAYAT ÖZETİ', style: GoogleFonts.cinzel(color: const Color(0xFFD4C9B0), fontSize: 14, letterSpacing: 2)),
                       const SizedBox(height: 16),
                       _buildSummaryRow('Son Yaş', '${widget.game.player.age}'),
-                      _buildSummaryRow('Çocuklar', '${widget.game.flags.children.length}'),
+                      if (wives.isNotEmpty) _buildSummaryRow('Eş', wives.map((w) => w.isim).join(', ')),
+                      _buildSummaryRow('Çocuklar', '${children.length}'),
                       _buildSummaryRow('Torunlar', '${_calculateGrandchildren()}'),
                       _buildSummaryRow('Prestij', '${widget.game.flags.prestige}'),
                       _buildSummaryRow('Altın', '${widget.game.flags.gold}'),
@@ -107,30 +126,39 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                   ),
                 ),
 
-                // Legacy Card
+                // ── Sülale Mirası ──────────────────────────────────────────
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1515),
+                    color: isKing ? const Color(0xFF1A1800) : const Color(0xFF1A1515),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFD4C9B0).withValues(alpha: 0.3)),
+                    border: Border.all(color: accentColor.withValues(alpha: 0.35)),
+                    boxShadow: isKing
+                        ? [BoxShadow(color: kingColor.withValues(alpha: 0.08), blurRadius: 20)]
+                        : null,
                   ),
                   child: Column(
                     children: [
+                      if (isKing) ...[
+                        Text('♛', style: TextStyle(color: kingColor, fontSize: 28)),
+                        const SizedBox(height: 4),
+                      ],
                       Text(
                         'SÜLALE MİRASI',
                         style: GoogleFonts.cinzel(
-                          color: const Color(0xFFD4C9B0),
+                          color: isKing ? kingColor : const Color(0xFFD4C9B0),
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const Divider(color: Color(0xFF8A2E2E), height: 32),
+                      Divider(color: accentColor.withValues(alpha: 0.5), height: 32),
                       _buildLegacyRow('Sülale Puanı', legacyScore.toString()),
                       _buildLegacyRow('Yaşanan Yıl', widget.game.player.age.toString()),
-                      _buildLegacyRow('Varis Sayısı', widget.game.flags.children.length.toString()),
                       _buildLegacyRow('Ünvan', widget.game.player.rutbe),
-                      if (widget.game.flags.children.isNotEmpty) ...[
+                      if (wives.isNotEmpty)
+                        _buildLegacyRow('Eşler', wives.map((w) => w.isim).join(' · ')),
+                      _buildLegacyRow('Varis Sayısı', children.length.toString()),
+                      if (children.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Text(
                           'VARİSLERİNİZ',
@@ -142,13 +170,25 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
-                          children: widget.game.flags.children.map((c) => 
-                            Chip(
-                              label: Text(c.isim, style: const TextStyle(fontSize: 12)),
-                              backgroundColor: const Color(0xFF2A2020),
-                              labelStyle: const TextStyle(color: Color(0xFFD4C9B0)),
-                            )
-                          ).toList(),
+                          runSpacing: 6,
+                          children: children.map((c) {
+                            final isHeir = widget.game.flags.heir?.id == c.id;
+                            return Chip(
+                              label: Text(
+                                isHeir ? '♛ ${c.isim}' : c.isim,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: isHeir ? kingColor : const Color(0xFFD4C9B0),
+                                ),
+                              ),
+                              backgroundColor: isHeir
+                                  ? kingColor.withValues(alpha: 0.12)
+                                  : const Color(0xFF2A2020),
+                              side: BorderSide(
+                                color: isHeir ? kingColor.withValues(alpha: 0.4) : Colors.transparent,
+                              ),
+                            );
+                          }).toList(),
                         ),
                       ],
                     ],

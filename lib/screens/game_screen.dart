@@ -528,10 +528,30 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(_game.player.name, style: GoogleFonts.cinzel(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
-                Text(_game.player.rutbe.toUpperCase(), style: GoogleFonts.cinzel(color: _goldDk, fontSize: 11, fontWeight: FontWeight.bold)),
+                Row(children: [
+                  Flexible(child: Text(_game.player.name, style: GoogleFonts.cinzel(color: _ink, fontSize: 16, fontWeight: FontWeight.bold))),
+                  if (_game.flags.isKing) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                        border: Border.all(color: const Color(0xFFFFD700).withValues(alpha: 0.5)),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: Text('♛ KRAL', style: GoogleFonts.cinzel(color: const Color(0xFFFFD700), fontSize: 7, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ]),
+                Text(_game.player.rutbe.toUpperCase(), style: GoogleFonts.cinzel(
+                  color: _game.flags.isKing ? _goldBr : _gold,
+                  fontSize: 11, fontWeight: FontWeight.bold,
+                )),
                 const SizedBox(height: 4),
-                Text('"Başarımız İsteğimizden"', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic)),
+                Text(
+                  _game.flags.isKing ? '"Taç ağır, omuz dayanıklı"' : '"Başarımız İsteğimizden"',
+                  style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic),
+                ),
                 const SizedBox(height: 2),
                 Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
                 if (_game.flags.phase != GamePhase.prefinale) ...[

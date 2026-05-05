@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../game/game_manager.dart';
@@ -13,8 +14,8 @@ class FamilyTreeScreen extends StatefulWidget {
 }
 
 class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
-  static const _bg     = Color(0xFF0F0A05);
-  static const _panel  = Color(0xFF1A1208);
+  static const _bg     = Color(0xFF0A0704);
+  static const _panel  = Color(0xFF160F06);
   static const _gold   = Color(0xFFC9A84C);
   static const _goldBr = Color(0xFFFFE49A);
   static const _border = Color(0xFF3D2800);
@@ -23,9 +24,16 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
   static const _red    = Color(0xFFCC4444);
   static const _green  = Color(0xFF44AA44);
 
-  GameManager get gm => widget.game;
+  // Layout
+  static const double _playerW  = 158.0;
+  static const double _playerH  = 96.0;
+  static const double _nodeW    = 128.0;
+  static const double _nodeH    = 84.0;
+  static const double _playerY  = 28.0;
+  static const double _gapV     = 72.0;
+  static const double _padH     = 28.0;
 
-  int get _currentAge => gm.currentYear - gm.birthYear;
+  GameManager get gm => widget.game;
 
   void _setVeliaht(String childId) {
     setState(() => gm.flags.veliahtId = childId);
@@ -37,211 +45,213 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
     ));
   }
 
+  List<double> _spreadX(int n, double totalW, double nW) {
+    if (n == 0) return [];
+    if (n == 1) return [totalW / 2];
+    final usable = totalW - _padH * 2 - nW;
+    final step   = usable / (n - 1);
+    return List.generate(n, (i) => _padH + nW / 2 + i * step);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final flags = gm.flags;
+    final wives    = gm.flags.wives;
+    final children = gm.flags.children;
+    final screenW  = MediaQuery.of(context).size.width;
+
+    final maxN    = math.max(math.max(wives.length, children.length), 1);
+    final minW    = _padH * 2 + maxN * (_nodeW + 20.0);
+    final canvasW = math.max(screenW, minW);
+
+    final pY  = _playerY;
+    final wY  = pY + _playerH + _gapV;
+    final cY  = wives.isNotEmpty
+        ? wY + _nodeH + _gapV
+        : pY + _playerH + _gapV;
+
+    final canvasH = (children.isNotEmpty ? cY + _nodeH : wives.isNotEmpty ? wY + _nodeH : pY + _playerH) + 48.0;
+
+    final pX      = canvasW / 2;
+    final wifeXs  = _spreadX(wives.length,    canvasW, _nodeW);
+    final childXs = _spreadX(children.length, canvasW, _nodeW);
+
+    final pCenter = Offset(pX, pY + _playerH / 2);
+    final wCenters = List.generate(wives.length,    (i) => Offset(wifeXs[i],  wY + _nodeH / 2));
+    final cCenters = List.generate(children.length, (i) => Offset(childXs[i], cY + _nodeH / 2));
+
     return Scaffold(
       backgroundColor: _bg,
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage('assets/images/arkaplan.png'),
-            fit: BoxFit.cover,
-            colorFilter: ColorFilter.mode(Color(0xCC000000), BlendMode.darken),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset('assets/images/arkaplan.png',
+              fit: BoxFit.cover,
+              color: const Color(0xD0000000),
+              colorBlendMode: BlendMode.darken,
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildHeader(context),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildLordCard(),
-                      const SizedBox(height: 28),
-                      if (flags.wives.isNotEmpty) ...[
-                        _sectionTitle('EŞLER'),
-                        const SizedBox(height: 12),
-                        ...flags.wives.map(_buildWifeCard),
-                        const SizedBox(height: 28),
-                      ],
-                      if (flags.children.isNotEmpty) ...[
-                        _sectionTitle('VARİSLER'),
-                        const SizedBox(height: 4),
-                        _buildVeliahtHint(),
-                        const SizedBox(height: 12),
-                        ...flags.children.map(_buildChildCard),
-                      ],
-                      if (flags.wives.isEmpty && flags.children.isEmpty)
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 60),
-                            child: Text(
-                              'Soyun henüz filizlenmedi.\nKılıcından başka yoldaşın yok.',
-                              style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 16, fontStyle: FontStyle.italic),
-                              textAlign: TextAlign.center,
-                            ),
+          SafeArea(
+            child: Column(
+              children: [
+                _buildHeader(context),
+                if (wives.isEmpty && children.isEmpty)
+                  Expanded(child: _emptyState())
+                else
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: canvasW,
+                          height: canvasH,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _BranchPainter(
+                                    pCenter: pCenter,
+                                    pBottomY: pY + _playerH,
+                                    wifeCenters: wCenters,
+                                    wifeTopY: wY,
+                                    childCenters: cCenters,
+                                    childTopY: cY,
+                                    hasWives: wives.isNotEmpty,
+                                  ),
+                                ),
+                              ),
+                              // Player
+                              Positioned(
+                                left: pX - _playerW / 2,
+                                top: pY,
+                                width: _playerW,
+                                height: _playerH,
+                                child: _playerNode(),
+                              ),
+                              // Wives
+                              for (int i = 0; i < wives.length; i++)
+                                Positioned(
+                                  left: wifeXs[i] - _nodeW / 2,
+                                  top: wY,
+                                  width: _nodeW,
+                                  height: _nodeH,
+                                  child: _wifeNode(wives[i]),
+                                ),
+                              // Children
+                              for (int i = 0; i < children.length; i++)
+                                Positioned(
+                                  left: childXs[i] - _nodeW / 2,
+                                  top: cY,
+                                  width: _nodeW,
+                                  height: _nodeH,
+                                  child: _childNode(children[i]),
+                                ),
+                            ],
                           ),
                         ),
-                      const SizedBox(height: 32),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Widgets ──────────────────────────────────────────────────────────────
+
+  Widget _buildHeader(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+    child: Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.arrow_back_ios, color: _gold),
+          onPressed: () => Navigator.pop(context),
+        ),
+        const Spacer(),
+        Column(
+          children: [
+            Text('HANEDAN', style: GoogleFonts.cinzel(color: _gold, fontSize: 17, letterSpacing: 4, fontWeight: FontWeight.bold)),
+            Text('soy ağacı', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic)),
+          ],
+        ),
+        const Spacer(),
+        const SizedBox(width: 48),
+      ],
+    ),
+  );
+
+  Widget _emptyState() => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('🌱', style: TextStyle(fontSize: 40)),
+        const SizedBox(height: 12),
+        Text('Soyun henüz filizlenmedi.', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 16, fontStyle: FontStyle.italic)),
+        const SizedBox(height: 4),
+        Text('Kılıcından başka yoldaşın yok.', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 13, fontStyle: FontStyle.italic)),
+      ],
+    ),
+  );
+
+  Widget _playerNode() {
+    final p      = gm.player;
+    final isKing = gm.flags.isKing;
+    final age    = gm.currentYear - gm.birthYear;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: isKing ? const Color(0xFFFFD700) : _gold, width: isKing ? 2.5 : 1.5),
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: (isKing ? const Color(0xFFFFD700) : _gold).withValues(alpha: 0.22),
+            blurRadius: 14,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Stack(
+            alignment: Alignment.topRight,
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundImage: AssetImage(p.avatarPath),
+                backgroundColor: Colors.black38,
               ),
+              if (isKing)
+                Container(
+                  width: 16, height: 16,
+                  decoration: const BoxDecoration(color: Color(0xFFFFD700), shape: BoxShape.circle),
+                  child: const Center(child: Text('♛', style: TextStyle(fontSize: 9, height: 1))),
+                ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_ios, color: _gold),
-            onPressed: () => Navigator.pop(context),
-          ),
-          const Spacer(),
-          Text('HANEDAN', style: GoogleFonts.cinzel(color: _gold, fontSize: 18, letterSpacing: 3, fontWeight: FontWeight.bold)),
-          const Spacer(),
-          const SizedBox(width: 48),
-        ],
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String t) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(t, style: GoogleFonts.cinzel(color: _gold, fontSize: 11, letterSpacing: 2)),
-      const SizedBox(height: 4),
-      Container(height: 1, width: 80, color: _border),
-    ],
-  );
-
-  Widget _buildLordCard() {
-    final p = gm.player;
-    final f = gm.flags;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _panel,
-        border: Border.all(color: _gold, width: 1.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 64, height: 64,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: _gold, width: 2),
-              color: Colors.black,
-            ),
-            child: const Icon(Icons.shield, color: _gold, size: 36),
-          ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('SÖR ADRIAN', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 16, fontWeight: FontWeight.bold)),
-                Text(p.rutbe.toUpperCase(), style: GoogleFonts.cinzel(color: _gold, fontSize: 10, letterSpacing: 1)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  _miniStat('Yaş', '$_currentAge'),
-                  const SizedBox(width: 12),
-                  _miniStat('👑', '${f.prestige}'),
-                  const SizedBox(width: 12),
-                  _miniStat('💰', '${f.gold}'),
-                ]),
-                if (f.heir != null) ...[
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    const Icon(Icons.workspace_premium, color: _gold, size: 12),
-                    const SizedBox(width: 4),
-                    Text('Veliaht: ${f.heir!.isim}', style: GoogleFonts.cinzel(color: _gold, fontSize: 10)),
-                  ]),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _miniStat(String label, String value) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Text('$label ', style: TextStyle(color: _inkDim, fontSize: 9)),
-      Text(value, style: const TextStyle(color: _goldBr, fontSize: 9, fontWeight: FontWeight.bold)),
-    ],
-  );
-
-  Widget _buildWifeCard(Wife wife) {
-    final sourceLabel = _sourceLabel(wife.kaynak);
-    final sourceColor = _sourceColor(wife.kaynak);
-    final yillarEvli = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili : 0;
-    final wifeAge    = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili + 25 : 25;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: _panel,
-        border: Border.all(color: _border),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48, height: 48,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: sourceColor, width: 1.5),
-              color: Colors.black26,
-            ),
-            child: Icon(Icons.favorite, color: sourceColor, size: 24),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Text(wife.isim.toUpperCase(), style: GoogleFonts.cinzel(color: _ink, fontSize: 13, fontWeight: FontWeight.bold)),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(color: sourceColor.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(3)),
-                    child: Text(sourceLabel, style: TextStyle(color: sourceColor, fontSize: 8)),
+                Text(p.name,
+                  style: GoogleFonts.cinzel(
+                    color: isKing ? const Color(0xFFFFD700) : _goldBr,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
                   ),
-                  if (!wife.hayatta) ...[
-                    const SizedBox(width: 6),
-                    const Text('✝', style: TextStyle(color: _inkDim, fontSize: 12)),
-                  ],
-                ]),
-                const SizedBox(height: 4),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(p.rutbe.toUpperCase(),
+                  style: GoogleFonts.cinzel(color: isKing ? const Color(0xFFFFD700) : _gold, fontSize: 7.5, letterSpacing: 0.8)),
+                const SizedBox(height: 2),
                 Row(children: [
-                  _badge('$wifeAge yaş', _inkDim),
-                  const SizedBox(width: 6),
-                  if (yillarEvli > 0) _badge('$yillarEvli yıldır evli', _inkDim),
-                ]),
-                const SizedBox(height: 6),
-                _labeledBar('Sadakat', wife.sadakat),
-                const SizedBox(height: 4),
-                _labeledBar('Doğurganlık', wife.dogurganlik),
-                const SizedBox(height: 4),
-                Row(children: [
-                  _badge(_karakterLabel(wife.karakter), _gold),
-                  const SizedBox(width: 6),
-                  _badge('Zeka ${wife.zeka}', _inkDim),
+                  _chip('${age}y', _inkDim),
+                  const SizedBox(width: 4),
+                  _chip('👑${gm.flags.prestige}', _gold),
                 ]),
               ],
             ),
@@ -251,189 +261,164 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
     );
   }
 
-  Widget _buildChildCard(Child child) {
-    final flags = gm.flags;
-    final isHeir = flags.veliahtId == child.id ||
-        (flags.veliahtId == null && flags.heir?.id == child.id);
-    final age = gm.currentYear - child.dogumYili;
-    final topStat = _topStat(child.statlar);
-    final totalStat = child.statlar.values.fold(0, (s, v) => s + v);
+  Widget _wifeNode(Wife wife) {
+    final src      = _sourceColor(wife.kaynak);
+    final age      = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili + 25 : 25;
+    final yrs      = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili : 0;
+    final isKralic = gm.flags.has('es_kralic') && gm.flags.wives.isNotEmpty && gm.flags.wives.first.isim == wife.isim;
+    final borderC  = isKralic ? const Color(0xFFFFD700) : (wife.hayatta ? src.withValues(alpha: 0.7) : _inkDim.withValues(alpha: 0.4));
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: _panel,
+        border: Border.all(color: borderC, width: isKralic ? 1.5 : 1),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: isKralic ? [BoxShadow(color: const Color(0xFFFFD700).withValues(alpha: 0.14), blurRadius: 8)] : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Row(children: [
+            Icon(Icons.favorite_rounded, color: wife.hayatta ? (isKralic ? const Color(0xFFFFD700) : src) : _inkDim, size: 11),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(wife.isim,
+                style: GoogleFonts.cinzel(
+                  color: isKralic ? const Color(0xFFFFE49A) : (wife.hayatta ? _ink : _inkDim),
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (isKralic)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD700).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: const Text('♛ KRALİÇE', style: TextStyle(color: Color(0xFFFFD700), fontSize: 6, fontWeight: FontWeight.bold)),
+              ),
+            if (!wife.hayatta) const Text('✝', style: TextStyle(color: _inkDim, fontSize: 10)),
+          ]),
+          const SizedBox(height: 3),
+          Text(_sourceLabel(wife.kaynak), style: TextStyle(color: isKralic ? const Color(0xFFFFD700) : src, fontSize: 7.5)),
+          Text('$age yaş${yrs > 0 ? " · ${yrs}y evli" : ""}', style: const TextStyle(color: _inkDim, fontSize: 7.5)),
+          const SizedBox(height: 4),
+          _miniBar(wife.sadakat, wife.hayatta ? src : _inkDim),
+        ],
+      ),
+    );
+  }
 
+  Widget _childNode(Child child) {
+    final flags  = gm.flags;
+    final isHeir = flags.veliahtId == child.id || (flags.veliahtId == null && flags.heir?.id == child.id);
+    final age    = gm.currentYear - child.dogumYili;
+    final kColor = _karakterColor(child.karakter);
     return GestureDetector(
       onTap: child.hayatta && !child.gizli ? () => _setVeliaht(child.id) : null,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: _panel,
           border: Border.all(
-            color: isHeir ? _gold : (child.isyanRiski ? _red : _border),
+            color: isHeir ? _gold : child.isyanRiski ? _red : kColor.withValues(alpha: 0.5),
             width: isHeir ? 2 : 1,
           ),
-          borderRadius: BorderRadius.circular(6),
-          boxShadow: isHeir ? [BoxShadow(color: _gold.withValues(alpha: 0.2), blurRadius: 8)] : null,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isHeir ? [BoxShadow(color: _gold.withValues(alpha: 0.22), blurRadius: 10)] : null,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Stack(
-              alignment: Alignment.topRight,
-              children: [
-                Container(
-                  width: 48, height: 48,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: isHeir ? _gold : _border, width: isHeir ? 2 : 1.5),
-                    color: const Color(0xFF0A1020),
+            Row(children: [
+              if (isHeir) const Text('♛ ', style: TextStyle(color: _gold, fontSize: 9)),
+              Expanded(
+                child: Text(child.isim,
+                  style: GoogleFonts.cinzel(
+                    color: isHeir ? _goldBr : child.hayatta ? _ink : _inkDim,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
                   ),
-                  child: Icon(
-                    isHeir ? Icons.workspace_premium : Icons.person_outline,
-                    color: isHeir ? _gold : Colors.blueAccent,
-                    size: 26,
-                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (child.isyanRiski)
-                  const Positioned(top: 0, right: 0, child: Text('⚡', style: TextStyle(fontSize: 12))),
-                if (child.gizli)
-                  const Positioned(bottom: 0, right: 0, child: Text('🕵', style: TextStyle(fontSize: 10))),
-              ],
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(children: [
-                    Text(child.isim.toUpperCase(),
-                        style: GoogleFonts.cinzel(color: isHeir ? _goldBr : _ink, fontSize: 13, fontWeight: FontWeight.bold)),
-                    if (isHeir) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(color: _gold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(3)),
-                        child: Text('VELİAHT', style: GoogleFonts.cinzel(color: _gold, fontSize: 7, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                    if (!child.hayatta) ...[
-                      const SizedBox(width: 6),
-                      const Text('✝', style: TextStyle(color: _inkDim, fontSize: 12)),
-                    ],
-                  ]),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    _badge('$age yaş', _inkDim),
-                    const SizedBox(width: 6),
-                    _badge(_karakterLabel(child.karakter), _gold),
-                    if (child.isyanRiski) ...[
-                      const SizedBox(width: 6),
-                      _badge('İsyan Riski', _red),
-                    ],
-                  ]),
-                  const SizedBox(height: 6),
-                  // Top stat bar
-                  Row(children: [
-                    SizedBox(width: 56, child: Text(topStat.$1.toUpperCase(), style: const TextStyle(color: _inkDim, fontSize: 8))),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: (topStat.$2 / 20).clamp(0.0, 1.0),
-                          minHeight: 4,
-                          backgroundColor: const Color(0xFF1A1208),
-                          valueColor: AlwaysStoppedAnimation<Color>(isHeir ? _gold : Colors.blueAccent),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('${topStat.$2}', style: const TextStyle(color: _gold, fontSize: 9)),
-                  ]),
-                  const SizedBox(height: 4),
-                  Text('Toplam güç: $totalStat', style: const TextStyle(color: _inkDim, fontSize: 8)),
-                  if (child.hayatta && !child.gizli)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        isHeir ? 'Veliaht olarak belirlenmiş' : 'Veliaht yapmak için dokunun',
-                        style: TextStyle(color: isHeir ? _gold : _inkDim, fontSize: 8, fontStyle: FontStyle.italic),
-                      ),
-                    ),
-                ],
               ),
-            ),
+              if (child.isyanRiski) const Text('⚡', style: TextStyle(fontSize: 9)),
+              if (child.gizli) const Text(' 🕵', style: TextStyle(fontSize: 8)),
+              if (!child.hayatta) const Text(' ✝', style: TextStyle(color: _inkDim, fontSize: 10)),
+            ]),
+            const SizedBox(height: 3),
+            Text(_karakterLabel(child.karakter), style: TextStyle(color: kColor, fontSize: 7.5)),
+            Text('$age yaş', style: const TextStyle(color: _inkDim, fontSize: 7.5)),
+            if (child.hayatta && !child.gizli)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  isHeir ? '— Veliaht —' : 'veliaht yap',
+                  style: TextStyle(color: isHeir ? _gold : _inkDim, fontSize: 7, fontStyle: FontStyle.italic),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildVeliahtHint() {
-    final flags = gm.flags;
-    final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
-    if (living.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        flags.veliahtId == null
-            ? 'Bir varis üzerine dokunarak veliaht belirleyebilirsiniz.'
-            : 'Farklı bir varise dokunarak veliahtı değiştirebilirsiniz.',
-        style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 12, fontStyle: FontStyle.italic),
-      ),
-    );
-  }
-
-  Widget _labeledBar(String label, int value) => Row(
-    children: [
-      SizedBox(width: 70, child: Text(label, style: const TextStyle(color: _inkDim, fontSize: 9))),
-      Expanded(
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(
-            value: (value / 100).clamp(0.0, 1.0),
-            minHeight: 4,
-            backgroundColor: const Color(0xFF1A1208),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              value > 70 ? _green : value > 40 ? _gold : _red,
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Text('$value', style: const TextStyle(color: _goldBr, fontSize: 9)),
-    ],
-  );
-
-  Widget _badge(String text, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+  Widget _chip(String text, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      border: Border.all(color: color.withValues(alpha: 0.3)),
       borderRadius: BorderRadius.circular(3),
     ),
-    child: Text(text, style: TextStyle(color: color, fontSize: 8)),
+    child: Text(text, style: TextStyle(color: color, fontSize: 7.5)),
   );
 
-  (String, int) _topStat(Map<String, int> statlar) {
-    if (statlar.isEmpty) return ('güç', 0);
-    final entry = statlar.entries.reduce((a, b) => a.value >= b.value ? a : b);
-    return (entry.key, entry.value);
-  }
+  Widget _miniBar(int value, Color color) => ClipRRect(
+    borderRadius: BorderRadius.circular(2),
+    child: LinearProgressIndicator(
+      value: (value / 100).clamp(0.0, 1.0),
+      minHeight: 3,
+      backgroundColor: _border,
+      valueColor: AlwaysStoppedAnimation<Color>(
+        value > 70 ? _green : value > 40 ? _gold : _red,
+      ),
+    ),
+  );
 
-  String _sourceLabel(String kaynak) => switch (kaynak) {
-    'kral_kizi'    => 'Kral Kızı',
-    'soylu'        => 'Soylu',
-    'tuccar'       => 'Tüccar Kızı',
-    'koylu'        => 'Köy Kızı',
-    'dul'          => 'Dul',
-    'dusman_kizi'  => 'Düşman Kızı',
-    _              => kaynak,
-  };
-
-  Color _sourceColor(String kaynak) => switch (kaynak) {
+  Color _sourceColor(String k) => switch (k) {
     'kral_kizi'   => const Color(0xFFFFD700),
     'soylu'       => const Color(0xFF9B8ED4),
     'tuccar'      => const Color(0xFF4CAF50),
     'koylu'       => const Color(0xFF8D6E63),
     'dusman_kizi' => const Color(0xFFEF5350),
     _             => _gold,
+  };
+
+  String _sourceLabel(String k) => switch (k) {
+    'kral_kizi'   => 'Kral Kızı',
+    'soylu'       => 'Soylu',
+    'tuccar'      => 'Tüccar Kızı',
+    'koylu'       => 'Köy Kızı',
+    'dusman_kizi' => 'Düşman Kızı',
+    _             => k,
+  };
+
+  Color _karakterColor(String k) => switch (k) {
+    'savasci'  => const Color(0xFFEF5350),
+    'diplomat' => const Color(0xFF42A5F5),
+    'tuccar'   => const Color(0xFF4CAF50),
+    'bilge'    => const Color(0xFF9B8ED4),
+    'asi'      => const Color(0xFFFF7043),
+    'guclu'    => const Color(0xFFEF9A9A),
+    'hesapci'  => const Color(0xFF26A69A),
+    'duygusal' => const Color(0xFFF48FB1),
+    'kibirli'  => const Color(0xFFFFCA28),
+    'sadik'    => const Color(0xFF80CBC4),
+    _          => _gold,
   };
 
   String _karakterLabel(String k) => switch (k) {
@@ -450,4 +435,92 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
     'sadik'    => 'Sadık',
     _          => k,
   };
+}
+
+// ── Tree branch painter ────────────────────────────────────────────────────
+
+class _BranchPainter extends CustomPainter {
+  final Offset pCenter;
+  final double pBottomY;
+  final List<Offset> wifeCenters;
+  final double wifeTopY;
+  final List<Offset> childCenters;
+  final double childTopY;
+  final bool hasWives;
+
+  const _BranchPainter({
+    required this.pCenter,
+    required this.pBottomY,
+    required this.wifeCenters,
+    required this.wifeTopY,
+    required this.childCenters,
+    required this.childTopY,
+    required this.hasWives,
+  });
+
+  static final _trunkPaint = Paint()
+    ..color = const Color(0xFF7A4F28)
+    ..strokeWidth = 3.0
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+
+  static final _branchPaint = Paint()
+    ..color = const Color(0xFF5C3A1E)
+    ..strokeWidth = 2.0
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+
+  static final _dotPaint = Paint()
+    ..color = const Color(0xFF9B6E40)
+    ..style = PaintingStyle.fill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pBottom = Offset(pCenter.dx, pBottomY);
+
+    if (wifeCenters.isNotEmpty) {
+      // Trunk: player bottom → fork point
+      final forkY = wifeTopY - 12;
+      final fork  = Offset(pCenter.dx, forkY);
+      canvas.drawLine(pBottom, fork, _trunkPaint);
+
+      // Branches to each wife
+      for (final w in wifeCenters) {
+        final wTop = Offset(w.dx, wifeTopY);
+        _bezier(canvas, fork, Offset(fork.dx, fork.dy + 20), Offset(wTop.dx, wTop.dy - 20), wTop, _trunkPaint);
+        canvas.drawCircle(wTop, 3.5, _dotPaint);
+      }
+    }
+
+    if (childCenters.isNotEmpty) {
+      // Branch origin: below wives if present, else below player
+      final originY = hasWives ? wifeTopY + 40 : pBottomY;
+      final origin  = Offset(pCenter.dx, originY);
+
+      // Short trunk downward from origin
+      final forkY2  = childTopY - 14;
+      final fork2   = Offset(pCenter.dx, forkY2);
+      canvas.drawLine(origin, fork2, _branchPaint);
+
+      // Branches to each child
+      for (final c in childCenters) {
+        final cTop = Offset(c.dx, childTopY);
+        _bezier(canvas, fork2, Offset(fork2.dx, fork2.dy + 18), Offset(cTop.dx, cTop.dy - 18), cTop, _branchPaint);
+        canvas.drawCircle(cTop, 3.0, _dotPaint);
+      }
+    }
+  }
+
+  void _bezier(Canvas canvas, Offset a, Offset b, Offset c, Offset d, Paint p) {
+    final path = Path()
+      ..moveTo(a.dx, a.dy)
+      ..cubicTo(b.dx, b.dy, c.dx, c.dy, d.dx, d.dy);
+    canvas.drawPath(path, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BranchPainter o) =>
+      o.pCenter != pCenter ||
+      o.wifeCenters.length != wifeCenters.length ||
+      o.childCenters.length != childCenters.length;
 }

@@ -438,6 +438,7 @@ class GameManager {
       } else if (flagToSet == 'make_king') {
         flags.isKing = true;
         player.overrideRutbe = 'Kral';
+        if (flags.wives.isNotEmpty) flags.set('es_kralic');
       } else if (flagToSet == 'veliaht_buyuk') {
         final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
         if (living.isNotEmpty) flags.veliahtId = living.first.id;
