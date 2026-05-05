@@ -136,6 +136,18 @@ extension LordFactionX on LordFaction {
     }
   }
 
+  String get logoPath {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'assets/images/logos/musakkaan.png';
+      case LordFaction.kizilSafakUgur:       return 'assets/images/logos/kizil_safak_ugur.png';
+      case LordFaction.demirYurekOsmaniye:   return 'assets/images/logos/demir_yurek_osmaniye.png';
+      case LordFaction.gonulcelenAhmet:      return 'assets/images/logos/gonulcelen_ahmet.png';
+      case LordFaction.deliMehmet:           return 'assets/images/logos/deli_mehmet.png';
+      case LordFaction.yigitKralKatili:      return 'assets/images/logos/yigit_kral_katili.png';
+      case LordFaction.kankusturanEmir:      return 'assets/images/logos/kankusturan_emir.png';
+    }
+  }
+
   Color get themeColor {
     switch (this) {
       case LordFaction.musakkaan:            return const Color(0xFFBDC3C7); // Gümüş

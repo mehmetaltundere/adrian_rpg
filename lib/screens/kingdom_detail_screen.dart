@@ -220,36 +220,70 @@ class KingdomDetailScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Krallık İsmi
-                              Text(
-                                faction.displayName.toUpperCase(),
-                                style: GoogleFonts.cinzel(
-                                  color: _inkDark, fontSize: 26,
-                                  fontWeight: FontWeight.bold, letterSpacing: 2,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-
-                              // Bölge Adı
-                              Text(
-                                faction.bolgeAdi,
-                                style: GoogleFonts.cinzel(
-                                  color: _inkLight, fontSize: 13,
-                                  fontWeight: FontWeight.bold, letterSpacing: 1,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-
-                              // Hanedanlık
                               Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(width: 20, height: 2, color: tc),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    faction.hanedanlik,
-                                    style: GoogleFonts.cinzel(
-                                      color: Color.lerp(tc, _inkDark, 0.3),
-                                      fontSize: 12, fontWeight: FontWeight.bold,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        // Krallık İsmi
+                                        Text(
+                                          faction.displayName.toUpperCase(),
+                                          style: GoogleFonts.cinzel(
+                                            color: _inkDark, fontSize: 26,
+                                            fontWeight: FontWeight.bold, letterSpacing: 2,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+
+                                        // Bölge Adı
+                                        Text(
+                                          faction.bolgeAdi,
+                                          style: GoogleFonts.cinzel(
+                                            color: _inkLight, fontSize: 13,
+                                            fontWeight: FontWeight.bold, letterSpacing: 1,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+
+                                        // Hanedanlık
+                                        Row(
+                                          children: [
+                                            Container(width: 20, height: 2, color: tc),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              faction.hanedanlik,
+                                              style: GoogleFonts.cinzel(
+                                                color: Color.lerp(tc, _inkDark, 0.3),
+                                                fontSize: 12, fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  // Krallık Logosu
+                                  Container(
+                                    width: 80,
+                                    height: 80,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8),
+                                      boxShadow: [
+                                        BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 10)
+                                      ],
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Image.asset(
+                                        faction.logoPath,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (context, error, stackTrace) => Container(
+                                          color: tc.withValues(alpha: 0.2),
+                                          child: const Icon(Icons.shield, color: _inkDark, size: 40),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ],

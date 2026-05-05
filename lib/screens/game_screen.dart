@@ -623,13 +623,20 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Container(
-          width: 100, height: 100,
+          width: 140, height: 140,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.8),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: _gold, width: 2),
+            image: DecorationImage(
+              image: AssetImage(faction.logoPath),
+              fit: BoxFit.contain,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.5),
+                blurRadius: 15,
+                spreadRadius: 2,
+              )
+            ],
           ),
-          child: const Center(child: Icon(Icons.shield, color: _gold, size: 60)), // Buraya ileride logo asset'i gelecek
         ),
         const SizedBox(height: 8),
         Text(faction.displayName, style: GoogleFonts.cinzel(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
