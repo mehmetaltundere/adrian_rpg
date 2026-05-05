@@ -516,15 +516,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
               color: const Color(0xFF201010),
               shape: BoxShape.circle,
               border: Border.all(color: _gold, width: 2),
+              image: DecorationImage(
+                image: AssetImage(_game.player.avatarPath),
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.6), // Kafaların kesilmemesi için yukarıya hizala
+              ),
             ),
-            child: const Icon(Icons.person, color: _gold, size: 40),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Sör Adrian', style: GoogleFonts.cinzel(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
+                Text(_game.player.name, style: GoogleFonts.cinzel(color: _ink, fontSize: 16, fontWeight: FontWeight.bold)),
                 Text(_game.player.rutbe.toUpperCase(), style: GoogleFonts.cinzel(color: _goldDk, fontSize: 11, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text('"Başarımız İsteğimizden"', style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic)),

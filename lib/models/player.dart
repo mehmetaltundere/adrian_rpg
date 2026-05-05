@@ -1,4 +1,6 @@
 class Player {
+  String name;
+  String avatarPath;
   int age;
   int guc, yigitlik, kurnazlik;
   int dayaniklilik, onur, vahset, liderlik;
@@ -7,7 +9,9 @@ class Player {
   int prestige;
 
   Player()
-      : age = 7,
+      : name = 'Sör Adrian',
+        avatarPath = 'assets/images/avatars/avatar_1.jpg',
+        age = 7,
         guc = 0, yigitlik = 0, kurnazlik = 0,
         dayaniklilik = 0, onur = 0, vahset = 0, liderlik = 0,
         sadakat = 0, zalimlik = 0, acimasizlik = 0, hirs = 0,
@@ -87,6 +91,8 @@ class Player {
   }
 
   Map<String, dynamic> toJson() => {
+        'name': name,
+        'avatarPath': avatarPath,
         'age': age,
         'guc': guc,
         'yigitlik': yigitlik,
@@ -108,6 +114,8 @@ class Player {
 
   factory Player.fromJson(Map<String, dynamic> json) {
     final p = Player();
+    p.name = json['name'] ?? 'Sör Adrian';
+    p.avatarPath = json['avatarPath'] ?? 'assets/images/avatars/avatar_1.jpg';
     p.age = json['age'] ?? 7;
     p.guc = json['guc'] ?? 0;
     p.yigitlik = json['yigitlik'] ?? 0;

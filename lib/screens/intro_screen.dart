@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'game_screen.dart';
+import 'character_creation_screen.dart';
 import '../services/audio_service.dart';
 
 const _introText =
@@ -109,7 +109,7 @@ class _IntroScreenState extends State<IntroScreen>
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (_, anim, __) => const GameScreen(),
+        pageBuilder: (_, anim, __) => const CharacterCreationScreen(),
         transitionsBuilder: (_, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
         transitionDuration: const Duration(milliseconds: 800),
