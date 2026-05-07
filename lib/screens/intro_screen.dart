@@ -57,6 +57,8 @@ class _IntroScreenState extends State<IntroScreen>
 
   final _rng = Random();
 
+  bool _hasStarted = false;
+
   @override
   void initState() {
     super.initState();
@@ -73,11 +75,17 @@ class _IntroScreenState extends State<IntroScreen>
 
     _glowAnim = CurvedAnimation(parent: _glowCtrl, curve: Curves.easeInOut);
     _candleAnim = CurvedAnimation(parent: _candleCtrl, curve: Curves.easeInOut);
+  }
 
-    _timer = Timer.periodic(const Duration(milliseconds: 20), _tick);
+  void _beginIntro() {
+    setState(() {
+      _hasStarted = true;
+    });
+    _timer = Timer.periodic(const Duration(milliseconds: 45), _tick);
 
-    // BGM Başlat
+    // BGM ve Giriş Sesi Başlat
     AudioService().playBGM('audio/bgm.mp3');
+    AudioService().playSFX('audio/giris_sesi.mp3');
   }
 
   void _tick(Timer t) {
@@ -122,11 +130,32 @@ class _IntroScreenState extends State<IntroScreen>
     _timer?.cancel();
     _glowCtrl.dispose();
     _candleCtrl.dispose();
+    AudioService().stopSFX();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_hasStarted) {
+      return Scaffold(
+        backgroundColor: _parchment,
+        body: Center(
+          child: ElevatedButton(
+            onPressed: _beginIntro,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _parchmentL,
+              side: const BorderSide(color: _gold, width: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 20),
+            ),
+            child: Text(
+              'HİKAYEYE BAŞLA',
+              style: GoogleFonts.cinzel(color: _gold, fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: _parchment,
       body: GestureDetector(
@@ -210,7 +239,7 @@ class _IntroScreenState extends State<IntroScreen>
         AnimatedBuilder(
           animation: _glowAnim,
           builder: (_, __) => Text(
-            '⚔  BÖLÜM I  ⚔',
+            '- BÖLÜM I -',
             style: GoogleFonts.cinzel(
               color: Color.lerp(_gold, _goldBright, _glowAnim.value),
               fontSize: 11,

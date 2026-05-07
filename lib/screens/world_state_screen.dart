@@ -526,15 +526,28 @@ class _LordCardState extends State<_LordCard> {
             ),
             const SizedBox(height: 6),
             Text(
+              f.hanedanlik.toUpperCase(),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.cinzel(
+                color: _hovered ? tc : (isDead ? Colors.red.shade900 : _gold),
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
               f.displayName,
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.cinzel(
                 color: _hovered
                     ? Color.lerp(tc, tr, 0.4)
                     : (isDead ? Colors.red.shade900 : _goldBr),
-                fontSize: 10,
+                fontSize: 9,
                 fontWeight: FontWeight.bold,
               ),
             ),

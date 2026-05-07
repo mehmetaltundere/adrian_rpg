@@ -48,6 +48,23 @@ class Player {
 
   String? overrideRutbe;
 
+  String get ageAdjustedAvatarPath {
+    if (age < 20) return avatarPath;
+    
+    // assets/images/avatars/avatar_1.jpg -> avatar_1
+    final pathParts = avatarPath.split('/');
+    final filename = pathParts.last;
+    final prefix = filename.split('.').first; // avatar_1
+    
+    final basePath = pathParts.sublist(0, pathParts.length - 1).join('/');
+    
+    if (age >= 40) {
+      return '$basePath/${prefix}_elder.png';
+    } else {
+      return '$basePath/${prefix}_adult.png';
+    }
+  }
+
   String get rutbe {
     if (overrideRutbe != null) return overrideRutbe!;
     final t = _total;

@@ -20,6 +20,7 @@ import 'result_screen.dart';
 import 'family_tree_screen.dart';
 import 'relationships_screen.dart';
 import 'world_state_screen.dart';
+import 'kingdom_detail_screen.dart';
 import '../services/audio_service.dart';
 
 const _bg      = Color(0xFF0F0A05);
@@ -517,7 +518,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
               shape: BoxShape.circle,
               border: Border.all(color: _gold, width: 2),
               image: DecorationImage(
-                image: AssetImage(_game.player.avatarPath),
+                image: AssetImage(_game.player.ageAdjustedAvatarPath),
                 fit: BoxFit.cover,
                 alignment: const Alignment(0, -0.6), // Kafaların kesilmemesi için yukarıya hizala
               ),
@@ -612,7 +613,13 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
           Navigator.push(context, MaterialPageRoute(builder: (context) => RelationshipsScreen(flags: _game.flags)));
         }),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.castle, 'Krallık', _showComingSoon),
+        _buildMenuBtn(Icons.castle, 'Krallık', () {
+          if (_game.flags.chosenLord != null) {
+            Navigator.push(context, MaterialPageRoute(builder: (context) => KingdomDetailScreen(faction: _game.flags.chosenLord!, flags: _game.flags)));
+          } else {
+            _showComingSoon();
+          }
+        }),
       ],
     );
   }

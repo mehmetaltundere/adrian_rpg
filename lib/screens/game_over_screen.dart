@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../game/game_manager.dart';
 import 'game_screen.dart';
 import '../services/legacy_service.dart';
+import '../services/audio_service.dart';
 
 class GameOverScreen extends StatefulWidget {
   final GameManager game;
@@ -20,6 +21,8 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
   void initState() {
     super.initState();
     _fadeCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..forward();
+    AudioService().stopBGM();
+    AudioService().playSFX('audio/death_scene.mp3');
   }
 
   @override
@@ -63,13 +66,30 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // ── İkon ──────────────────────────────────────────────────
-                Icon(
-                  isKing
-                      ? Icons.workspace_premium
-                      : (isNaturalDeath ? Icons.hourglass_empty : Icons.water_drop),
-                  color: accentColor,
-                  size: 64,
+                // ── ÖLDÜNÜZ YAZISI ──────────────────────────────────────────────────
+                Text(
+                  'Ö L D Ü N Ü Z',
+                  style: GoogleFonts.cinzel(
+                    color: const Color(0xFFD4C9B0),
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 6,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // ── Ölüm Sahnesi (GIF) ──────────────────────────────────────────────────
+                Container(
+                  width: 200,
+                  height: 200,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: accentColor.withValues(alpha: 0.5), width: 2),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/death_scene.gif'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 24),
 

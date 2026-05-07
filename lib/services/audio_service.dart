@@ -20,6 +20,7 @@ class AudioService {
     if (_isMuted || _isAudioDisabledOnPlatform) return;
     try {
       await _bgmPlayer.setReleaseMode(ReleaseMode.loop);
+      await _bgmPlayer.setVolume(0.25); // Arka plan müziğinin sesini kıs
       await _bgmPlayer.play(AssetSource(path));
     } catch (e) {
       debugPrint("AudioService: BGM play error (Safe Catch): $e");
@@ -41,6 +42,15 @@ class AudioService {
       await _sfxPlayer.play(AssetSource(path));
     } catch (e) {
       debugPrint("AudioService: SFX error (Safe Catch): $e");
+    }
+  }
+
+  Future<void> stopSFX() async {
+    if (_isAudioDisabledOnPlatform) return;
+    try {
+      await _sfxPlayer.stop();
+    } catch (e) {
+      debugPrint("AudioService: SFX stop error: $e");
     }
   }
 
