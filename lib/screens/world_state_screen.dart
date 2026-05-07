@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import '../../models/game_flags.dart';
-import '../../models/lord_faction.dart';
+import '../models/game_flags.dart';
+import '../models/lord_faction.dart';
 import 'kingdom_detail_screen.dart';
 
 class WorldStateScreen extends StatefulWidget {
@@ -58,7 +58,7 @@ class _WorldStateScreenState extends State<WorldStateScreen>
 
   String _factionDisplayName(String name) {
     try {
-      return LordFaction.values.firstWhere((f) => f.name == name).displayName;
+      return LordFaction.values.firstWhere((f) => f.name == name).kingdomTitle;
     } catch (_) {
       return name;
     }
@@ -98,7 +98,7 @@ class _WorldStateScreenState extends State<WorldStateScreen>
                     ),
                     const Spacer(),
                     Text(
-                      'DÜNYA DURUMU',
+                      'KRALLAR',
                       style: GoogleFonts.cinzel(
                         color: _goldBr, fontSize: 18,
                         fontWeight: FontWeight.bold, letterSpacing: 3,
@@ -118,7 +118,7 @@ class _WorldStateScreenState extends State<WorldStateScreen>
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Text(
-                      '⚔  KRALLIKLARIN KURUCULARI  ⚔',
+                      '⚔  KITANıN YEDİ LORDU  ⚔',
                       style: GoogleFonts.cinzel(
                         color: _goldDk, fontSize: 10,
                         letterSpacing: 2, fontWeight: FontWeight.bold,
@@ -299,6 +299,9 @@ class _LordCardState extends State<_LordCard> {
     final gucFrac    = (guc / 100.0).clamp(0.0, 1.0);
     final saglikFrac = (saglik / 60.0).clamp(0.0, 1.0);
 
+    // Komşular — yaşayan olanlar
+    final neighbors = f.neighbors.where((n) => !flags.deadLords.contains(n)).toList();
+
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit:  (_) => setState(() => _hovered = false),
@@ -412,7 +415,6 @@ class _LordCardState extends State<_LordCard> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    // Yaş
                                     Row(
                                       children: [
                                         const Text('Y',
@@ -423,30 +425,14 @@ class _LordCardState extends State<_LordCard> {
                                       ],
                                     ),
                                     const SizedBox(height: 2),
-                                    // Güç bar
-                                    _MiniBar(
-                                      label: 'G',
-                                      value: gucFrac,
-                                      color: Colors.orange.shade700,
-                                    ),
+                                    _MiniBar(label: 'G', value: gucFrac, color: Colors.orange.shade700),
                                     const SizedBox(height: 2),
-                                    // Sağlık bar
-                                    _MiniBar(
-                                      label: 'S',
-                                      value: saglikFrac,
-                                      color: Colors.green.shade600,
-                                    ),
+                                    _MiniBar(label: 'S', value: saglikFrac, color: Colors.green.shade600),
                                     const SizedBox(height: 2),
-                                    // Toprak
                                     Row(
                                       children: [
                                         const Text('T',
-                                          style: TextStyle(
-                                            color: Color(0xFF9999BB),
-                                            fontSize: 8,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
+                                          style: TextStyle(color: Color(0xFF9999BB), fontSize: 8, fontWeight: FontWeight.bold)),
                                         const SizedBox(width: 3),
                                         ...List.generate(
                                           toprak.clamp(0, 9),
@@ -461,13 +447,28 @@ class _LordCardState extends State<_LordCard> {
                                         ),
                                         if (toprak > 9)
                                           Text('+${toprak - 9}',
-                                            style: const TextStyle(
-                                              color: Color(0xFF9999BB),
-                                              fontSize: 7,
-                                            ),
-                                          ),
+                                            style: const TextStyle(color: Color(0xFF9999BB), fontSize: 7)),
                                       ],
                                     ),
+                                    // ── Komşular ──────────────────────────
+                                    if (neighbors.isNotEmpty && _hovered) ...[
+                                      const SizedBox(height: 3),
+                                      SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: Row(
+                                          children: neighbors.map((n) => Container(
+                                            margin: const EdgeInsets.only(right: 2),
+                                            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                                            decoration: BoxDecoration(
+                                              color: n.themeColor.withValues(alpha: 0.2),
+                                              borderRadius: BorderRadius.circular(2),
+                                            ),
+                                            child: Text(n.shortName,
+                                              style: TextStyle(color: n.themeColor, fontSize: 6)),
+                                          )).toList(),
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -478,8 +479,7 @@ class _LordCardState extends State<_LordCard> {
                             Container(
                               color: Colors.black.withValues(alpha: 0.6),
                               child: Center(
-                                child: Icon(Icons.close,
-                                  color: Colors.red.shade900, size: 50),
+                                child: Icon(Icons.close, color: Colors.red.shade900, size: 50),
                               ),
                             ),
 
@@ -493,8 +493,7 @@ class _LordCardState extends State<_LordCard> {
                                   color: Colors.green.withValues(alpha: 0.85),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.star,
-                                  color: Colors.white, size: 12),
+                                child: const Icon(Icons.star, color: Colors.white, size: 12),
                               ),
                             ),
 
@@ -505,15 +504,9 @@ class _LordCardState extends State<_LordCard> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 if (widget.atWar)
-                                  _StatusBadge(
-                                    icon: '⚔',
-                                    color: Colors.red.shade800,
-                                  ),
+                                  _StatusBadge(icon: '⚔', color: Colors.red.shade800),
                                 if (widget.hasAlliance)
-                                  _StatusBadge(
-                                    icon: '🤝',
-                                    color: Colors.green.shade800,
-                                  ),
+                                  _StatusBadge(icon: '🤝', color: Colors.green.shade800),
                               ],
                             ),
                           ),
@@ -532,9 +525,7 @@ class _LordCardState extends State<_LordCard> {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.cinzel(
                 color: _hovered ? tc : (isDead ? Colors.red.shade900 : _gold),
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1,
+                fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1,
               ),
             ),
             const SizedBox(height: 2),
@@ -547,8 +538,7 @@ class _LordCardState extends State<_LordCard> {
                 color: _hovered
                     ? Color.lerp(tc, tr, 0.4)
                     : (isDead ? Colors.red.shade900 : _goldBr),
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
+                fontSize: 9, fontWeight: FontWeight.bold,
               ),
             ),
           ],
@@ -568,8 +558,7 @@ class _MiniBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(label,
-          style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.bold)),
+        Text(label, style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.bold)),
         const SizedBox(width: 3),
         Expanded(
           child: ClipRRect(

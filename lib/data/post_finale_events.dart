@@ -87,6 +87,130 @@ List<GameEvent> buildPostFinaleEvents() {
       ],
     ),
 
+    // ── ALTIN ZENGİNLİK (gold > 500) ─────────────────────────────────────────
+    GameEvent(
+      id: 'generic_zengin_goster',
+      title: 'Hazinenin Gücü',
+      triggerAge: 26,
+      baseAge: 26,
+      phaseOnly: GamePhase.phase1,
+      priority: 15,
+      minGold: 500,
+      maxTension: 60,
+      questionVariations: [
+        'Saymacın raporu sağlam: hazine dolup taşıyor. {lord_name} bunu duymuştur — sarayda zenginlik gizlenmez. Bu altınla ne yapacaksın?',
+        'İki yıldır savaş olmadı, ticaret yolu açık. Kasa kabarıyor. Saraydaki gözler sana çevrilmiş: bu serveti nasıl kullanacaksın?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Büyük bir şölen tertiple — halk ve ordu beraber eğlensin'],
+          statEffects: {},
+          statLabel: 'Şölen',
+          goldEffect: -300,
+          prestigeEffect: 25,
+          tensionEffect: -10,
+          outcomeText: 'Saray kapıları üç gün açık kaldı. Halk yedi, içti, şarkı söyledi. Adın cömertlik simgesi oldu. Lord bile sürpriz ziyaret etti.',
+        ),
+        Choice(
+          textVariations: ['Kaleyi güçlendir — surları yenile, kuyuları derin kaz'],
+          statEffects: {},
+          statLabel: 'İnşaat',
+          goldEffect: -400,
+          prestigeEffect: 15,
+          outcomeText: 'Yeni surlar yükseldi. Düşman lordlar bunu öğrenince sınır baskısı azaldı. Altın taş oldu — taş yüzyıllarca kalır.',
+        ),
+        Choice(
+          textVariations: ['Altını sakla — yarın savaş olabilir'],
+          statEffects: {'hirs': 1},
+          statLabel: 'Biriktir',
+          goldEffect: 100,
+          prestigeEffect: -5,
+          outcomeText: 'Parayı saydın, sakladın. Saraydakiler seni cimri buluyor. Ama hazinenin ağırlığı seni güçlü tutuyor.',
+        ),
+      ],
+    ),
+
+    // ── LORD SERVET TEHDİDİ (gold > 1000) ────────────────────────────────────
+    GameEvent(
+      id: 'generic_lord_servet_tehdidi',
+      title: 'Servetin Bedeli',
+      triggerAge: 33,
+      baseAge: 33,
+      phaseOnly: GamePhase.phase2,
+      priority: 20,
+      minGold: 1000,
+      questionVariations: [
+        '{lord_name} seni özel görüşmeye çağırdı. Sesi kasıtlı sakin: "Hazinen bu kadar büyüdü diye duyuyorum. Kıtada vergi dengeleri... yeniden düşünülmeli." Tehdit mi, uyarı mı belli değil.',
+        'Saray muhbirleri bildir: {lord_name}\'in danışmanları seninle ilgili "haraç yükümlülüğü" tartışmış. Zenginliğin dikkat çekiyor — çok dikkat.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Vergi ödemeyi kabul et — çatışma istemiyorsun'],
+          statEffects: {},
+          statLabel: 'Boyun Eğ',
+          goldEffect: -400,
+          prestigeEffect: -10,
+          tensionEffect: -15,
+          outcomeText: 'Para geçti, mesele kapandı. Lord memnun, sen zayıf görünüyorsun. Ama en azından bu kışı sakin geçireceksin.',
+        ),
+        Choice(
+          textVariations: ['Reddet ve gücünü göster'],
+          statEffects: {'yigitlik': 1},
+          statLabel: 'Direniş',
+          prestigeEffect: 20,
+          tensionEffect: 25,
+          outcomeText: '"Hazinem benim emeğimdir. Kimseye vergi borçlu değilim." Lord geri çekildi — ama gözleri beklemeye aldı.',
+        ),
+        Choice(
+          textVariations: ['Altınla ittifak satın al, başka bir lordu yanına çek'],
+          statEffects: {'kurnazlik': 1, 'politik': 1},
+          statLabel: 'Siyasi Hamle',
+          goldEffect: -300,
+          prestigeEffect: 15,
+          tensionEffect: -5,
+          outcomeText: 'Komşu lord\'un temsilcisine hediyeler gönderdin. Denge kuruldu. {lord_name} şimdi tek başına değil.',
+        ),
+      ],
+    ),
+
+    // ── HUZUR DÖNEMİ DİPLOMATİK FIRSAT (tension < 30) ────────────────────────
+    GameEvent(
+      id: 'generic_huzur_diplomatik',
+      title: 'Barışın Hediyesi',
+      triggerAge: 28,
+      baseAge: 28,
+      phaseOnly: GamePhase.phase1,
+      maxTension: 30,
+      priority: 12,
+      questionVariations: [
+        'Kıta sessiz. Savaş yok, iç çatışma yok. Bu barışın içinde uzun süredir beklenen bir fırsat belirdi: komşu lord ittifak teklif ediyor.',
+        'Uzun süredir kılıç sesi duymadın. Bu sükûnette bir elçi geldi — başka bir krallıktan diplomatik ziyaret teklifi.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['İttifakı kabul et — karşılıklı güvence'],
+          statEffects: {'sadakat': 1, 'liderlik': 1},
+          statLabel: 'İttifak',
+          prestigeEffect: 20,
+          tensionEffect: -5,
+          outcomeText: 'El sıkışıldı. İttifak belgelendi. Bu barış döneminde örülen bağ, ileride en değerli silahın olabilir.',
+        ),
+        Choice(
+          textVariations: ['Ret et, bağımsızlığını koru'],
+          statEffects: {'yigitlik': 1},
+          statLabel: 'Bağımsız',
+          prestigeEffect: 10,
+          outcomeText: 'Kibarca reddettın. Elçi anladı. Bağımsızlığın korundu — ama potansiyel bir müttefik kaybedildi.',
+        ),
+        Choice(
+          textVariations: ['Önce bilgi al, sonra karar ver'],
+          statEffects: {'kurnazlik': 1, 'politik': 1},
+          statLabel: 'Ölçüp Biç',
+          outcomeText: 'İstihbarat topladın. Teklifin arkasında ne olduğunu anladın. Şimdi daha bilinçli bir karar verebilirsin.',
+        ),
+      ],
+    ),
+
     GameEvent(
       id: 'generic_p3_yillarin_yorgunlugu',
       title: 'Geçip Giden Yıllar',
@@ -285,6 +409,93 @@ List<GameEvent> buildPostFinaleEvents() {
           statLabel: 'Diplomat',
           goldEffect: -500,
           outcomeText: 'Altın her kapıyı açar. Eski defterleri ağır bir bedelle kapattın.',
+        ),
+      ],
+    ),
+
+    // ── PRESTİJ YÜKSELİŞİ (prestige >= 71) — Kıtanın Korkusu ────────────────
+    GameEvent(
+      id: 'p1_kita_korkusu',
+      title: 'Kıtanın Korkusu',
+      triggerAge: 27,
+      baseAge: 27,
+      phaseOnly: GamePhase.phase1,
+      minPrestige: 71,
+      excludesFlag: 'kita_korkusu_bitti',
+      priority: 350,
+      questionVariations: [
+        'Adın artık her sofrada konuşuluyor. {lord_name}\'in en parlak kılıcısın. Ama bugün sürpriz bir ziyaret: başka bir lordun temsilcisi saray kapısında. "Lord senin için buradayız. Seni hizmetimize davet ediyoruz. Şartların senin şartların."',
+        'Kıta senin adını fısıldıyor. Zaferler, turnuvalar, sadakat — hepsi birikti. Bu sabah elçi geldi: rakip bir lord seni kendi safına çekmek istiyor. Para teklif ediyor, unvan teklif ediyor.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Reddet — {lord_name}\'e sadakatim sarsılmaz'],
+          statEffects: {'sadakat': 2, 'onur': 1},
+          statLabel: 'Sadık Yiğit',
+          prestigeEffect: 30,
+          tensionEffect: -5,
+          setsFlag: 'kita_korkusu_bitti',
+          outcomeText: 'Elçiyi kapıdan gönderdin. Haber {lord_name}\'e ulaştı. Seni yanına çağırdı. Sözler az ama bakışındaki güven her şeyi anlattı.',
+        ),
+        Choice(
+          textVariations: ['Dinle ama söz verme — ne istediğini öğren'],
+          statEffects: {'kurnazlik': 2, 'politik': 1},
+          statLabel: 'Hesapçı',
+          prestigeEffect: 10,
+          setsFlag: 'kita_korkusu_bitti',
+          outcomeText: 'Elçiyi dinledin, not aldın. Teklif beklenenden büyüktü. Bilgiyi tuttun — bir gün işe yarayabilir. {lord_name} henüz bilmiyor.',
+        ),
+        Choice(
+          textVariations: ['Kabul et — daha büyük bir sahneye geç'],
+          statEffects: {'hirs': 2, 'liderlik': 1},
+          statLabel: 'Büyük Hamle',
+          prestigeEffect: 25,
+          tensionEffect: 30,
+          setsFlag: 'kita_korkusu_bitti',
+          setsFlag2: 'lord_degistirdi',
+          outcomeText: 'Büyük bir kumar oynadın. {lord_name}\'in yanından ayrıldın. Kıta şaşkın. Bu hamlenin bedeli var — ama kazanırsan tarihe geçersin.',
+        ),
+      ],
+    ),
+
+    // ── LORD DEĞİŞTİRDİ FOLLOW-UP ────────────────────────────────────────────
+    GameEvent(
+      id: 'p1_lord_degistirdi_sonuc',
+      title: 'Yeni Yemin',
+      triggerAge: 28,
+      baseAge: 28,
+      phaseOnly: GamePhase.phase1,
+      requiresFlag: 'lord_degistirdi',
+      excludesFlag: 'lord_degistirdi_sonuc_bitti',
+      priority: 400,
+      questionVariations: [
+        'Eski lordu terk ettin. Kıta konuşuyor — bazıları "cesur" diyor, bazıları "hain". Yeni lord seni kabul etti ama gözlerinde sınama var. İlk gerçek sınav bu.',
+        'Yeni bayrak altındaki ilk haftalar geride. Eski lord haber gönderdi: "Dönersen seni affederim." Yeni lord bu haberi duydu — bakışları soğudu. Ne yaparsın?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Yeni lorda sadakatini ispat et — ilk göreve gönüllü ol'],
+          statEffects: {'sadakat': 2, 'liderlik': 1},
+          statLabel: 'Yeni Bağ',
+          prestigeEffect: 15,
+          tensionEffect: -5,
+          setsFlag: 'lord_degistirdi_sonuc_bitti',
+          outcomeText: 'Öncü kuvvetlere katıldın. Dönüş yoktu zaten — ama artık geriye bakmıyorsun da. Yeni lordu seni fark etti.',
+        ),
+        Choice(
+          textVariations: ['Eski lordun teklifini değerlendir'],
+          statEffects: {'kurnazlik': 2},
+          statLabel: 'Fırsatçı',
+          tensionEffect: 10,
+          setsFlag: 'lord_degistirdi_sonuc_bitti',
+          outcomeText: 'İki lord arasında oyun oynuyorsun. Tehlikeli — ama şimdilik ikisi de seni istiyor. Bu fırsat çabuk kapanır.',
+        ),
+        Choice(
+          textVariations: ['Sessiz kal, zamanın kanıtlamasını bekle'],
+          statEffects: {'dayaniklilik': 1},
+          statLabel: 'Sabır',
+          setsFlag: 'lord_degistirdi_sonuc_bitti',
+          outcomeText: 'Söylemeden yaptın. Aylarca sessiz, güvenilir, sağlam. Bir gün yeni lord yanına çağırdı ve "Seni anladım" dedi.',
         ),
       ],
     ),
@@ -639,7 +850,7 @@ List<GameEvent> buildPostFinaleEvents() {
           successChance: 0.85, // agir_donanim varsa avantaj
           setsFlag: 'rakip1_gecti',
           outcomeText: 'Ağır zırhın avantajı işe yaradı. Rakip setten düştü.',
-          failOutcomeText: 'Rakip çevikliğiyle seni geçti. Eleme oldun.',
+          failOutcomeText: 'Rakip çevikliğiyle bir adım önündeydi. Darbeni gördü, kaçındı, karşılık verdi. Kalabalık "oh!" dedi. Eleme oldun — ama bu bilgi bir sonraki savaşta işe yarar.',
           failSetsFlag: 'turnuva_elimine',
           reqStats: {'guc': 2},
         ),
@@ -650,7 +861,7 @@ List<GameEvent> buildPostFinaleEvents() {
           successChance: 0.70,
           setsFlag: 'rakip1_gecti',
           outcomeText: 'Rakibin hamlesi boşa gitti. Çevikliğin fark yarattı.',
-          failOutcomeText: 'Dengesini koruyamadın. Eleme oldun.',
+          failOutcomeText: 'Denge gitti. Kalabalık bir an nefesini tuttu — sonra alkışladı. Rakibin için. Eleme oldun, ama ayağa kalktın. Bu da bir şey.',
           failSetsFlag: 'turnuva_elimine',
         ),
       ],
@@ -676,7 +887,7 @@ List<GameEvent> buildPostFinaleEvents() {
           successChance: 0.85,
           setsFlag: 'rakip1_gecti',
           outcomeText: 'Rakip seni yakalayamadı. Çevikliğin turnuvayı şekillendiriyor.',
-          failOutcomeText: 'Rakip sert bir darbeyle seni durdurdu. Eleme oldun.',
+          failOutcomeText: 'Sert bir darbe — kalkanı yarattı, seni geri attı. Rakip üstün geldi. Eleme oldun. Ama {lord_name} seyirciler arasından seni izledi.',
           failSetsFlag: 'turnuva_elimine',
         ),
         Choice(
@@ -686,7 +897,7 @@ List<GameEvent> buildPostFinaleEvents() {
           successChance: 0.50,
           setsFlag: 'rakip1_gecti',
           outcomeText: 'Cesur hamle işe yaradı — ama papaz oldu!',
-          failOutcomeText: 'Hafif zırhın güç karşısında yetmedi. Eleme oldun.',
+          failOutcomeText: 'Hafif zırh çeviklik kazandırdı ama rakibin ham gücü geçti. Omzun acıdı, diz çöktün. Eleme oldun — ama bu ders ağırlıklı turnuvalar için hazırladı seni.',
           failSetsFlag: 'turnuva_elimine',
         ),
       ],
@@ -969,7 +1180,7 @@ List<GameEvent> buildPostFinaleEvents() {
           goldEffect: 2000,
           setsFlag: 'add_wife',
           setsFlag2: 'kral_kizi_evliligi',
-          outcomeText: 'Kralın kızıyla evlendin! Artık sarayda en güçlü seslerden birisin.',
+          outcomeText: 'Tören bitti. {wife_name} yanında yürüyor — saraydaki her göz üzerinde. Kral damadısın artık. Krallıkta konumun değişti; sana bakan gözler farklı, sana yapılan selamlar farklı. Ama {wife_name}\'in bakışında bir şey gördün: beklenti. Senden ne beklediğini zamanla anlayacaksın.',
         ),
         Choice(
           textVariations: ['"Önce onu tanımak isterim"'],
@@ -1274,7 +1485,7 @@ List<GameEvent> buildPostFinaleEvents() {
           setsFlag2: 'taht_savaşla_alindi',
           successChance: 0.65,
           outcomeText: 'Kan döküldü ama taht ayağının dibinde. Rakip lord esir, krallık senin.',
-          failOutcomeText: 'İlk çarpışmada sağ kanatın çöktü. Ağır kayıplar verdin. Taht elden gitti.',
+          failOutcomeText: 'İlk çarpışmada sağ kanatın çöktü. Ağır kayıplar verdin, komutanlarından biri öldü. Taht elden gitti — ama sen hâlâ hayattasın. Bu yenilgi seni bitirmiyor, ama çok geride bırakıyor.',
           failSetsFlag: 'taht_savasta_kaybetti',
         ),
         Choice(
@@ -1407,7 +1618,7 @@ List<GameEvent> buildPostFinaleEvents() {
           goldEffect: -200,
           setsFlag: 'add_wife',
           setsFlag2: 'soylu_kizi_evliligi',
-          outcomeText: 'Evlilik tescillendi. {wife_name} saraya taşındı. Sessiz ama zeki gözleriyle her şeyi gözlemliyor.',
+          outcomeText: 'Niyet mektubu imzalandı, tören ertesi gün kıyıldı. {wife_name} saraya taşındı — fazla bagajı yoktu ama sessizce her odayı inceledi. Gözleri zekice. Söz söylemeden çok şey anlatıyor. Bu evlilik sana sadakat değil, denge getirecek.',
         ),
         Choice(
           textVariations: ['Babasını bul, soy kütüğünü ve servetini sorgula'],
@@ -1449,7 +1660,7 @@ List<GameEvent> buildPostFinaleEvents() {
           prestigeEffect: 20,
           setsFlag: 'add_wife',
           setsFlag2: 'soylu_kizi_evliligi',
-          outcomeText: 'Baba elini uzattı: "Kızım layık bir eş kazandı." Evlilik o gece tescillendi.',
+          outcomeText: 'Baba elini uzattı ve sıkıca sıktı. O gece tören yapıldı — mum ışığında, az konukla. {wife_name} sessizdi ama gözlerinde ne korku ne heyecan vardı, saf bir güven vardı. Bu bakış seni daha çok sarstı.',
         ),
         Choice(
           textVariations: ['Serveti, toprakları ve geleceğini anlat — pragmatik babayı ikna et'],
@@ -1460,7 +1671,7 @@ List<GameEvent> buildPostFinaleEvents() {
           prestigeEffect: 20,
           setsFlag: 'add_wife',
           setsFlag2: 'soylu_kizi_evliligi',
-          outcomeText: 'Baba rakamları hesapladı. "Makul," dedi. Evlilik anlaşıldı.',
+          outcomeText: 'Baba defteri kapattı: "Rakamlar uyuyor." Kısa bir anlaşma töreni, sade ama bağlayıcı. {wife_name} odana girdiğinde ilk söylediği şey iş konusuydu — bu evlilikte duygu sonra gelecek, belki hiç gelmeyecek. Ama güvenilir.',
         ),
         Choice(
           textVariations: ['Soy kütüğünü ve şerefini anlat — onurlu babayı razı et'],
@@ -1470,7 +1681,7 @@ List<GameEvent> buildPostFinaleEvents() {
           prestigeEffect: 20,
           setsFlag: 'add_wife',
           setsFlag2: 'soylu_kizi_evliligi',
-          outcomeText: '"Onurlu bir adam," dedi baba, "kızım bundan daha iyisini hak etmiyor zaten." Evlilik oldu.',
+          outcomeText: '"Onurlu bir adam," dedi baba ve gözleri doldu. Tören sabahı yapıldı. {wife_name} sana bakarken bir şey fark ettin — bu evliliği o da istiyordu, ama bunu asla söylemeyecek. Şimdi bir çatı altındasınız.',
         ),
       ],
     ),
@@ -1517,7 +1728,7 @@ List<GameEvent> buildPostFinaleEvents() {
           tensionEffect: 20,
           setsFlag: 'soylu_miras_alindi',
           outcomeText: 'Belgeler kayboldu, yenileri çıktı. Miras senin. Ama bu sırrı taşıyacaksın.',
-          failOutcomeText: 'Sahte belgeler fark edildi. Prestij büyük zarar gördü.',
+          failOutcomeText: 'Sahte belgeler fark edildi. Divan salonu dondu. {wife_name} başını eğdi — utanç mı, üzüntü mü belli değil. Prestij büyük zarar gördü ve bu hikaye sarayda yıllarca anlatılacak.',
           failSetsFlag: 'miras_hilesifsa',
         ),
       ],
@@ -1544,7 +1755,7 @@ List<GameEvent> buildPostFinaleEvents() {
           goldEffect: 500,
           setsFlag: 'add_wife',
           setsFlag2: 'tuccar_kizi_evliligi',
-          outcomeText: '{wife_name} saraya taşındı. İlk haftada üç yeni ticaret anlaşması imzaladı. Bu evlilik seni zenginleştirecek.',
+          outcomeText: 'El sıkışıldı, tören tutuldu — sade ve pratik, tıpkı {wife_name} gibi. Saraya taşındı, ilk haftada üç yeni ticaret anlaşması imzaladı. Yatakta bile rakamlardan konuştu. Bu evlilik romantik olmayacak ama kasana her ay altın akacak.',
         ),
         Choice(
           textVariations: ['Sadece ticaret anlaşması yap, evlilik olmadan'],
@@ -1656,7 +1867,7 @@ List<GameEvent> buildPostFinaleEvents() {
           tensionEffect: -15,
           setsFlag: 'add_wife',
           setsFlag2: 'koy_kizi_evliligi',
-          outcomeText: '{wife_name} saraya taşındı. Sarayda küçümseyenler oldu ama o umursamadı. Sen de.',
+          outcomeText: 'Köyde, köylüler önünde tören yapıldı. Saray töreni değildi ama gerçekti. {wife_name} saraya geldiğinde etrafını sessizce inceledi. Soylular fısıldadı ama o umursamadı — ve sen de umursamadın. Bu, sarayda nadir bulunan bir şeydi: saf bir başlangıç.',
         ),
         Choice(
           textVariations: ['Daha fazla düşünmem lazım — bu karar büyük'],
@@ -1731,7 +1942,7 @@ List<GameEvent> buildPostFinaleEvents() {
           tensionEffect: -20,
           setsFlag: 'add_wife',
           setsFlag2: 'dusman_kizi_evliligi',
-          outcomeText: 'Savaş bitti. {wife_name} saraya taşındı. Sessiz ama gururu var. Babası hâlâ yaşıyor — bu bir risk.',
+          outcomeText: 'Savaşın son mektubu imzalanırken {wife_name} da yanınıza getirildi. Gözleri yerde değildi — seni düpedüz süzdü. Saraya taşındığında ne dedi? Hiçbir şey. Ama her gün odasında oturur ve uzağa bakar. Babası hâlâ yaşıyor, ona yazdığını biliyorsun. Bu evlilik barış için — ama içinde ne taşıdığını henüz bilmiyorsun.',
         ),
         Choice(
           textVariations: ['Reddet — başka şartlar iste, toprak ver'],
@@ -2002,7 +2213,7 @@ List<GameEvent> buildPostFinaleEvents() {
           setsFlag: 'gizli_evlat',
           setsFlag2: 'ikinci_es_mesele_bitti',
           outcomeText: 'Çocuk doğdu. Gizli. Ama sırlar yaşar ve büyür — bu sır da öyle.',
-          failOutcomeText: 'Haber {wife_name}\'e ulaştı. Büyük kriz başladı.',
+          failOutcomeText: 'Haber {wife_name}\'e ulaştı. Gözleri dondu, ağlamadı — bu daha kötüydü. Odadan çıktı, kapıyı kapatmadan. Sarayda bir şey kırıldı, tamir olmayacak türden.',
           failSetsFlag: 'gizli_evlat_ifsa',
         ),
       ],
@@ -2194,10 +2405,11 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 42,
       baseAge: 42,
       phaseOnly: GamePhase.phase3,
-      requiresFlag: 'add_child',
+      requiresFlag: 'ikinci_cocuk_oldu',
       priority: 100,
       questionVariations: [
-        'Büyük oğlun {child_name} ve küçük kardeşleri toprak paylaşımı yüzünden birbirine düştü. Kalede gerginlik tırmanıyor.',
+        'Büyük oğlun {child_name} ve küçük kardeşi toprak paylaşımı yüzünden birbirine düştü. Kalede gerginlik tırmanıyor.',
+        '{child_name} sabahleyin yanına geldi, öfkeli: "Kardeşim benim payıma el atacak." İki çocuğun arasında kalmak zorundasın.',
       ],
       choices: [
         Choice(
@@ -2230,15 +2442,19 @@ List<GameEvent> buildPostFinaleEvents() {
       baseAge: 38,
       phaseOnly: GamePhase.phase2,
       priority: 30,
+      forbiddenChosenLord: LordFaction.gonulcelenAhmet, // Kendi lordumuzu öldüremeyiz
+      requiresAliveLords: [LordFaction.gonulcelenAhmet],
       questionVariations: [
         'Gönülçelen Ahmet sınırlarımızda zaafiyet yarattı. Onu ortadan kaldırmak için harika bir fırsat var.',
+        '{lord_name} kulağına fısıldandı: Ahmet\'in koruyucuları bu gece uyuyor. Fırsatı kaçırma.',
       ],
       choices: [
         Choice(
           textVariations: ['Ahmet\'in çadırına sız ve onu uykusunda öldür!'],
           statEffects: {'kurnazlik': 3, 'vahset': 2},
           statLabel: 'Kurnaz/Vahşet',
-          setsFlag: 'kill_lord_gonulcelenAhmet', // Lord ölür, bir daha gelmez
+          setsFlag: 'kill_lord_gonulcelenAhmet',
+          outcomeText: 'Gece karanlığında çadıra girdin. Ahmet uyurken gözlerini açmadı bile. Sabah "kalp krizi" dediler. Batı Kıyıları Prensliği başsız kaldı.',
         ),
         Choice(
           textVariations: ['Onunla bir anlaşma yap ve gizlice rüşvet al'],
@@ -3913,10 +4129,12 @@ List<GameEvent> buildPostFinaleEvents() {
       triggerAge: 45,
       baseAge: 45,
       phaseOnly: GamePhase.phase3,
+      requiresFlag: 'ikinci_cocuk_oldu',
+      excludesFlag: 'cocuklar_kavgasi_bitti',
       priority: 20,
       questionVariations: [
-        'Büyük oğlun {child_name} artık {child_age} yaşında ve güç sarhoşluğuyla senin otoriteni sorgulamaya başladı. Babanın gölgesinden çıkmak istiyor.',
-        '{child_name} ({child_age} yaşında) sarayda söz sahibi olmak için seni zorluyor. Kardeşleriyle toprak meselesinde kopma noktasına gelindi.',
+        'Büyük oğlun {child_name} artık {child_age} yaşında. Güç sarhoşluğuyla senin otoriteni sorguluyor — ve kardeşiyle toprak meselesinde gerginlik dorukta.',
+        '{child_name} ({child_age} yaşında) sarayda söz sahibi olmak için seni zorluyor. Kardeşiyle miras meselesinde kopma noktasına gelindi.',
       ],
       choices: [
         Choice(
@@ -3924,18 +4142,24 @@ List<GameEvent> buildPostFinaleEvents() {
           statEffects: {'guc': 1, 'yigitlik': 1},
           statLabel: 'Güç/Yiğit',
           prestigeEffect: 20,
+          setsFlag: 'cocuklar_kavgasi_bitti',
+          outcomeText: 'Düello kabul edildi. {child_name} geri adım attı. Gücün hâlâ konuşuyor — miras meselesi ertelendi, çözülmedi.',
         ),
         Choice(
           textVariations: ['Saraydan sürgün et'],
           statEffects: {'kurnazlik': 2},
           statLabel: 'Kurnaz',
           tensionEffect: -10,
+          setsFlag: 'cocuklar_kavgasi_bitti',
+          outcomeText: '{child_name} uzaklaştırıldı. Saray sakinleşti. Ama sürgün edilmiş bir mirasçı, gün gelir geri döner.',
         ),
         Choice(
           textVariations: ['Ona istediği rütbeyi ver'],
           statEffects: {},
           statLabel: 'Boyun Eğme',
           prestigeEffect: -30,
+          setsFlag: 'cocuklar_kavgasi_bitti',
+          outcomeText: 'Rütbe verildi. {child_name} sustu. Ama diğer çocukların gözünde otorite zedelendi.',
         ),
       ],
     ),
@@ -6063,10 +6287,12 @@ List<GameEvent> buildPostFinaleEvents() {
       minAge: 55,
       triggerAge: 58,
       baseAge: 55,
+      phaseOnly: GamePhase.phase3,
       priority: 500,
       chainGroup: 'h2_son_kis',
       questionVariations: [
         'Hayatının en sert kışı. Göğsündeki yara sızlıyor, öksürünce mendile kan bulaşıyor. Birkaç aylık ömrün kaldı. Tam bu sırada "Yeni Nesil" lordlar kaleyi kuşattı. "İhtiyarın devri bitti!"',
+        'Kar yağıyor, ateş sönüyor. Hekim "Bu kışı atlatmak zor" dedi dün gece. Bu sabah kale duvarlarında genç lordların bayrakları belirdi. Ölüm mi önce gelecek, yoksa onlar mı?',
       ],
       choices: [
         Choice(
@@ -6103,10 +6329,12 @@ List<GameEvent> buildPostFinaleEvents() {
       minAge: 58,
       triggerAge: 60,
       baseAge: 58,
+      phaseOnly: GamePhase.phase3,
       priority: 500,
       chainGroup: 'h3_son_vasiyet',
       questionVariations: [
         'Kışın ortası. Büyük Konsey salonundasın. Yaşlandın ve hastasın. Önündeki masada mühürlü vasiyetnamen duruyor. Bu mirası kime bırakacaksın?',
+        'Uyuyamazsın. Gözlerini kapatınca bıraktıklarını sayıyorsun: topraklar, altınlar, kanın. Hepsini bırakmak zorundasın. Sabah noterin kapısında. Bu kararı vermeden gidemezsin.',
       ],
       choices: [
         Choice(
@@ -6143,10 +6371,12 @@ List<GameEvent> buildPostFinaleEvents() {
       minAge: 62,
       triggerAge: 65,
       baseAge: 62,
+      phaseOnly: GamePhase.phase3,
       priority: 500,
       chainGroup: 'h4_jubile',
       questionVariations: [
         '40 yıllık zaferlerinin şöleni. Kral, lordlar, tüccarlar masada. Kadehin kalktığında midene alev gibi acı saplanıyor. Zehir! Salon kapıları dışarıdan kilitleniyor: "Devrin bitti ihtiyar."',
+        'Şölen masasında gülüşler var, ama yanlış bir şey var. Kadehi içtiğinde gırtlağın yandı. Çevrendeki yüzlere baktın — bazıları bekliyordu. Kapılar kapandı. Bu bir kutlama değil.',
       ],
       choices: [
         Choice(
@@ -6184,10 +6414,12 @@ List<GameEvent> buildPostFinaleEvents() {
       minAge: 52,
       triggerAge: 55,
       baseAge: 52,
+      phaseOnly: GamePhase.phase3,
       priority: 500,
       chainGroup: 'h5_akbabalar',
       questionVariations: [
         'Yaşın 55, saçların beyaz. Yetiştirdiğin 3 efsanevi general var. İstihbarat şefin titreyerek haber getirdi: Üç generalin ormandaki köşkte toplandı, sen ölmeden önce krallığı kendi aralarında bölmek için anlaştılar.',
+        'İstihbarat şefin soluk soluğa girdi. "Efendim, generalleriniz... toplantı yapmış." Onları sen yetiştirdin. Onlara bu ülkeyi sen öğrettin. Şimdi seni gömmeden paylaşıyorlar.',
       ],
       choices: [
         Choice(
@@ -6484,6 +6716,364 @@ List<GameEvent> buildPostFinaleEvents() {
           setsFlag: 'isDead',
           deathReason: 'Yorgun bir yürek, huzurlu bir son. Krallık seni hatırlayacak — iyi ya da kötü. [OYUN BİTTİ]',
           outcomeText: 'Gözlerin kapandı. Dışarıda rüzgâr hâlâ esiyordu.',
+        ),
+      ],
+    ),
+
+    // =========================================================================
+    // DOLGU — BOŞ YAŞ ARALIKLARI (50, 54, 57, 62-64, 67-71)
+    // =========================================================================
+    GameEvent(
+      id: 'p3_elli_yasinda',
+      title: 'Yarım Yüzyıl',
+      triggerAge: 50,
+      baseAge: 50,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Elli. Dün gibiydi o ilk kılıç darbesi — ama eller farklı tutuyor artık. Saray koridorunda genç bir şövalye sana saygıyla eğildi. Gözlerinde o parlak ateş vardı. Senin ateşin.',
+        'Elli yıl. Kıtanın yarısını gördün, diğer yarısını hissettirdin. Bu sabah aynaya baktın ve tanıdık biri sana baktı — ama daha derin gözlerle.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Genç şövalyeyi yanına çağır, bilgeliğini paylaş'],
+          statEffects: {'liderlik': 1},
+          statLabel: 'Usta',
+          prestigeEffect: 15,
+          outcomeText: 'Saatler boyunca anlattın. O dinledi — gerçekten. Giderken döndü ve "Sizi efsane sanırdım" dedi. "Değilim" dedin. "O yüzden güveniyorum size" dedi.',
+        ),
+        Choice(
+          textVariations: ['Kendi kendinle bir gece: hesapları yap'],
+          statEffects: {'onur': 1, 'politik': 1},
+          statLabel: 'Muhasebe',
+          outcomeText: 'Bir mum yanında listeler yaptın: kazanılanlar, kaybetilenler, pişmanlıklar, zaferler. Sabaha kadar sürdü. Uyumadan kalktın ama için daha hafifti.',
+        ),
+        Choice(
+          textVariations: ['Şölen ver — elli yıl kutlanır'],
+          statEffects: {},
+          statLabel: 'Kutlama',
+          goldEffect: -250,
+          prestigeEffect: 20,
+          tensionEffect: -8,
+          outcomeText: 'Saray bir gece güldü. Yaşlı düşmanlar bile kadeh kaldırdı. Belki bu yüzyılın son büyük şöleniydi.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_ellidort_yasinda',
+      title: 'Savaşın Yorgunluğu',
+      triggerAge: 54,
+      baseAge: 54,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Diz acısı kötüleşti. Hekim "kış seferlerini bırakın" dedi. Ordunun gözleri sende — komutan zayıflıyor mu, yoksa olgunlaşıyor mu?',
+        'Elli dört yıl. Beyin hızlı ama beden yavaş. Bu dengesizlik bir gün seni öldürecek ya da kurtaracak. Önümüzdeki sefer için karar zamanı.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Sahaya çık — son kez değil, ama bu sefer de'],
+          statEffects: {'yigitlik': 1, 'dayaniklilik': 1},
+          statLabel: 'Direniş',
+          tensionEffect: -10,
+          outcomeText: 'Ağrıya rağmen zırh giydin. Askerler bağırdı. Düşman geri çekildi — seni görünce. İtibar bedensiz de savaşır.',
+        ),
+        Choice(
+          textVariations: ['Genç komutana yetki devret, arkadan yönet'],
+          statEffects: {'liderlik': 2, 'politik': 1},
+          statLabel: 'Stratejist',
+          prestigeEffect: 10,
+          outcomeText: 'Genç komutan zafer kazandı. Halk onu övdü — ama strateji senindi. Bu fark önemli mi? Şimdilik hayır.',
+        ),
+        Choice(
+          textVariations: ['Hekimi dinle — bedenine kulak ver'],
+          statEffects: {'dayaniklilik': 2},
+          statLabel: 'Sabır',
+          outcomeText: 'İki ay dinlendin. Sonra kalktın. Herkes şaşırdı. "Ölmeyeceksin demek" dedi biri. "Henüz değil" dedin.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_elliyedi_yasinda',
+      title: 'Eski Yollar',
+      triggerAge: 57,
+      baseAge: 57,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Çocukluğunun köyünden haberci geldi. Köy yanmış — savaşın art arda gelen dalgaları. İlk öğrendiğin kılıç darbelerini orada öğrenmiştin. Şimdi o topraklar kül.',
+        'Elli yedi yaşında bir mektup: "Seni hâlâ hatırlıyoruz." İmza yok ama yazı tanıdık — o köyden, o çocukluk arkadaşından.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Köyü yeniden inşa et — kaynak gönder'],
+          statEffects: {'sadakat': 1, 'onur': 1},
+          statLabel: 'Köklere Dönüş',
+          goldEffect: -300,
+          prestigeEffect: 15,
+          outcomeText: 'Para gitti, köy kalktı. Köylüler adını taşa kazıdı. Bu anıt savaş kazanmış olanlardan farklı.',
+        ),
+        Choice(
+          textVariations: ['Git, bizzat gör'],
+          statEffects: {'dayaniklilik': 1},
+          statLabel: 'Yolculuk',
+          tensionEffect: -5,
+          outcomeText: 'Atlara bindin, eski yola döndün. Köy küçüktü — hatırladığından. Ama insanlar büyük bakıyordu. Bu yeterdi.',
+        ),
+        Choice(
+          textVariations: ['Cevap yaz — mektupla bağ kur'],
+          statEffects: {'onur': 1},
+          statLabel: 'Bağ',
+          outcomeText: 'Mektup gönderdin. Cevap geldi. Sonra başka bir mektup, başka bir cevap. Bir zincir başlamıştı — ince ama kırılmaz.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmisiki_yasinda',
+      title: 'Divanda Son Söz',
+      triggerAge: 62,
+      baseAge: 62,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Divan toplantısında genç soylu sözünü kesti: "Yaşlıların kararları artık kıtaya yetmiyor." Salon dondu. Herkes sana baktı. Cevap verecek misin?',
+        'Altmış iki yaşında hâlâ en uzun oturan sensin divanda. Bugün bir karar tartışıldı — ve hiç kimse sana sormadı. Bu kasıtlı mıydı?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Ayağa kalk ve sustur — otoriteyi hatırlat'],
+          statEffects: {'liderlik': 1},
+          statLabel: 'Güç Gösterisi',
+          prestigeEffect: 20,
+          tensionEffect: 10,
+          outcomeText: '"Siz konuşmayı öğrenirken ben savaşıyordum." Salon sustu. Genç soylu oturdu. Saygı mı, korku mu — ikisi de işe yarar.',
+        ),
+        Choice(
+          textVariations: ['Gülümse ve doğru cevabı ver — bilgelikle ezip geç'],
+          statEffects: {'politik': 2, 'ikna': 1},
+          statLabel: 'Bilge',
+          prestigeEffect: 25,
+          outcomeText: 'Üç cümleyle gencin argümanını çözdün. Herkes güldü — ama nazikçe. "İşte bu yüzden hâlâ buradasın" dedi biri fısıldayarak.',
+        ),
+        Choice(
+          textVariations: ['Sessiz kal — gençlerin söz hakkı doğal'],
+          statEffects: {'onur': 1},
+          statLabel: 'Çekilme',
+          tensionEffect: -10,
+          outcomeText: 'Sustin. Sonra toplantı bitti. Genç soylu yanına geldi: "Konuşmadınız." "Söyleyeceklerimi zaten biliyorlardı" dedin.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmisuc_yasinda',
+      title: 'Eski Silah Arkadaşı',
+      triggerAge: 63,
+      baseAge: 63,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Onlarca yıl omuz omuza savaştın onunla. Bugün haberi geldi: hasta, yatakta, belki son ayları. Yanına gidecek misin?',
+        'En eski silah arkadaşın mektup yazdı: "Bir daha görmeden gitmek istemiyorum." Yıllar önce aramızda bir şey kırılmıştı. Şimdi mi tamir edersin?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Git, yanında ol'],
+          statEffects: {'sadakat': 2, 'onur': 1},
+          statLabel: 'Vefa',
+          prestigeEffect: 10,
+          outcomeText: 'Elini tuttun. "Korkmuyorum" dedi. "Biliyorum" dedin. Sabaha kadar konuştunuz — eski savaşlar, eski şakalar. Son ayları böyle geçti.',
+        ),
+        Choice(
+          textVariations: ['Mektupla karşılık ver — yüz yüze güç değil'],
+          statEffects: {'onur': 1},
+          statLabel: 'Mesafe',
+          outcomeText: 'Mektup yazdın. Uzun, içten. Cevap geldi: "Yeterliydi." Bir hafta sonra haberi geldi.',
+        ),
+        Choice(
+          textVariations: ['Geçmiş geride kalsın — git'],
+          statEffects: {'hirs': 1},
+          statLabel: 'Devam',
+          outcomeText: 'Gitmedin. Sonra hayatını kaybetti. Bazen düşünürsün — ama düşünceler geçer.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmisalti_yasinda',
+      title: 'Halk Belleği',
+      triggerAge: 64,
+      baseAge: 64,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Pazaryerinde çocuklar senin hikayeni anlatıyordu — ama yanlış. Yanlış isim, yanlış savaş, yanlış son. Ama gözleri parlıyordu. Ne yaparsın?',
+        'Bir ozanın şiiri kıtayı dolaştı: senin adınla başlıyor, ama anlattığı kişi sen değilsin. Daha büyük, daha cesur, daha efsanevi biri.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Gerçeği anlat — efsanevi değil, insani olan'],
+          statEffects: {'onur': 2},
+          statLabel: 'Gerçek',
+          prestigeEffect: 10,
+          outcomeText: '"O hikaye yanlış" dedin. Çocuklar şaşırdı. Sonra gerçeği anlattın. Daha az parlak ama daha derin. Biri şiir yazdı bunun için de.',
+        ),
+        Choice(
+          textVariations: ['Efsanene sahip çık — halk bir kahraman istiyor'],
+          statEffects: {'liderlik': 1},
+          statLabel: 'Efsane',
+          prestigeEffect: 30,
+          tensionEffect: 5,
+          outcomeText: 'Düzelttirmedin. Zamanla efsane daha da büyüdü. Adın bir sembole dönüştü — artık sen bile o sembolün gölgesinde kaldın.',
+        ),
+        Choice(
+          textVariations: ['Umursamadan geç — tarih nasıl yazılırsa'],
+          statEffects: {},
+          statLabel: 'Tarafsız',
+          outcomeText: 'Geçtin. Ama o çocukların gözlerini hatırladın — onlarca yıl sonra da.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmisyedi_yasinda',
+      title: 'Sarayın Yeni Rengi',
+      triggerAge: 67,
+      baseAge: 67,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Saray değişti. Tanımadığın yüzler, bilmediğin ittifaklar. Yaşlı danışmanlar teker teker gitti — emekli ya da mezara. Artık yalnızsın bu koridorlarda.',
+        'Yeni nesil saray erkânı senin metodlarını "eski" buluyor. "Artık böyle yapılmıyor" diyorlar. Peki nasıl yapılıyor?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Yeni isimleri öğren, entegre ol'],
+          statEffects: {'politik': 2},
+          statLabel: 'Uyum',
+          prestigeEffect: 15,
+          outcomeText: 'Üç ay içinde isimleri, ilişkileri, çıkarları öğrendin. Gençler şaşırdı: "Çabuk öğreniyorsunuz." "Hayatta kalmak için" dedin.',
+        ),
+        Choice(
+          textVariations: ['Deneyimini koz olarak kullan — sen hâlâ gereklisin'],
+          statEffects: {'liderlik': 1, 'kurnazlik': 1},
+          statLabel: 'Vazgeçilmez',
+          prestigeEffect: 20,
+          outcomeText: 'Bir kriz anında tek sen çözümü bildin. Saray sessizleşti. Yaşlılık yük değil — arşiv.',
+        ),
+        Choice(
+          textVariations: ['Çekil — saraydan uzaklaş, topraklarında kal'],
+          statEffects: {'dayaniklilik': 1, 'onur': 1},
+          statLabel: 'Çekilme',
+          tensionEffect: -15,
+          outcomeText: 'Saraydan ayrıldın. Topraklarında huzur var, gürültü yok. Belki bu da bir zaferdir.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmissekiz_yasinda',
+      title: 'Torun Bakışı',
+      triggerAge: 68,
+      baseAge: 68,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Torununun gözleri sana benziyor — o kararlı, meraklı bakış. Elini tuttu ve sordu: "Dedeciğim, sen korkuyor muydun hiç?" Ne cevap verirsin?',
+        'Torunun izin istedi: savaşa gitmek istiyor. Yaşı uygun, ruhu hazır. Ama sen bu yolu biliyorsun — güzelliğini de vahşetini de.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['"Evet, korkuyordum. Ve bu beni daha iyi yaptı."'],
+          statEffects: {'onur': 2, 'liderlik': 1},
+          statLabel: 'Dürüstlük',
+          outcomeText: 'Gözleri açıldı. "Gerçekten mi?" dedi. "Gerçekten" dedin. Uzun süre sessiz kaldı. Sonra "Teşekkürler" dedi. En değerli ders buydu.',
+        ),
+        Choice(
+          textVariations: ['"Korku bilmezdim" — efsaneni koru'],
+          statEffects: {'liderlik': 1},
+          statLabel: 'Efsane',
+          prestigeEffect: 10,
+          outcomeText: 'Gözleri parladı. Efsane devam etti. Ama bir gün gerçeği anlayacak — ve belki daha çok sevecek seni o zaman.',
+        ),
+        Choice(
+          textVariations: ['Torunun savaşa izin ver, öğüt ver'],
+          statEffects: {'sadakat': 1},
+          statLabel: 'Devir',
+          outcomeText: 'İzin verdin. Yola çıkarken arkasından baktın. Aynı yaş, aynı bakış — ama dünya farklı. Şans onunla olsun.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_altmisdokuz_yasinda',
+      title: 'Son Kış Hazırlığı',
+      triggerAge: 69,
+      baseAge: 69,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Hekim bu kış için tedirgin. "Soğuk bu yıl erken geliyor" dedi. Altmış dokuz yıl. Gidilecek işler var mı henüz?',
+        'Altmış dokuz. Bir yıl sonra yetmiş. Saray fısıldıyor: "Ne zaman çekileceğini merak ediyoruz." Ne zaman?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Yazılmamış işleri bir bir tamamla'],
+          statEffects: {'onur': 1, 'politik': 1},
+          statLabel: 'Tamamlama',
+          outcomeText: 'Liste yaptın. Birini sildikçe hafifledin. Kış geldi — ama bitirmemiş hiçbir şey yoktu.',
+        ),
+        Choice(
+          textVariations: ['Son büyük bir hareket yap — adını tarihe yaz'],
+          statEffects: {'hirs': 2, 'liderlik': 1},
+          statLabel: 'Son Hamle',
+          prestigeEffect: 30,
+          tensionEffect: 15,
+          outcomeText: 'Büyük bir karar aldın. Kıta sallandı. Bazıları öfkeli, bazıları hayranlıkla baktı. İsmin yazıldı.',
+        ),
+        Choice(
+          textVariations: ['Bırak, huzur yeter'],
+          statEffects: {'dayaniklilik': 2},
+          statLabel: 'Huzur',
+          tensionEffect: -20,
+          outcomeText: 'Hiçbir şey yapmadın. Ateş başında oturdun. Kar yağdı. Bu da bir seçimdi.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_yetmisbirde_son',
+      title: 'Kıtanın Şahidi',
+      triggerAge: 71,
+      baseAge: 71,
+      phaseOnly: GamePhase.phase3,
+      priority: 5,
+      questionVariations: [
+        'Yetmiş bir. Başlangıçta 7 yaşındaydın — tahta kılıç, çamurlu diz. O çocuk bu adama baksaydı ne düşünürdü?',
+        'Kıta değişti — savaşlar, ittifaklar, hanedanlar. Sen hepsini gördün. Bu hafızayı kim taşıyacak senden sonra?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Anılarını yaz — hafızayı bırak'],
+          statEffects: {'onur': 2, 'politik': 1},
+          statLabel: 'Miras',
+          prestigeEffect: 20,
+          outcomeText: 'Sayfalar doldu. Gerçekler, hatalar, zaferler. Yıllar sonra bu kitap kıtanın en güvenilir tarihi olacak.',
+        ),
+        Choice(
+          textVariations: ['Bir öğrenci seç ve her şeyi öğret'],
+          statEffects: {'liderlik': 2, 'sadakat': 1},
+          statLabel: 'Halef',
+          outcomeText: 'Seçtiğin genç her şeyi emdi. Bir gün seni aştı. Bu en büyük zaferindi.',
+        ),
+        Choice(
+          textVariations: ['Sessizce var ol — tanıklık yeter'],
+          statEffects: {'dayaniklilik': 1, 'onur': 1},
+          statLabel: 'Şahitlik',
+          outcomeText: 'Söylemediler. Dinlemedin. Sadece oldun — ve bu yeterliydi.',
         ),
       ],
     ),
@@ -6842,9 +7432,9 @@ List<GameEvent> buildPostFinaleEvents() {
         'On binlerce karlı kış geçirmiştin ama bu soğuk içindeydi. Savaş meydanında öne atılırken göğsün sıkıştı — beklenmedik, acımasız. Kılıç yere düştü. Çöktün.\n\nGenç bir komutan yaklaştı. Yirmi yaşında bile değildir. Hançerini tuttu: "İhtiyar, hâlâ kalkacak mecalin var mı?"\n\nSon bir karar.',
       ],
       choices: [
-        Choice(textVariations: ['Son gücünle ayağa kalk ve kafa tut'], statEffects: {'yigitlik': 10}, statLabel: 'Ayakta Ölüm', setsFlag: 'ayakta_olum', outcomeText: 'Yerden hançer kaptın. Titreyen bacaklarınla doğruldun. "Henüz değil..."'),
-        Choice(textVariations: ['Orduna geri çekilme emri ver'], statEffects: {'liderlik': 10, 'onur': 5}, statLabel: 'Fedakarlık', setsFlag: 'fedakarlik_olumu', outcomeText: 'Son nefesinle "Geri çekilin!" diye bağırdın. Ordun kaçtı, sen kaldın.'),
-        Choice(textVariations: ['Komutanı uçuruma çek'], statEffects: {'vahset': 10, 'kaos': 5}, statLabel: 'Körlük', setsFlag: 'beraber_olum', outcomeText: 'Zırhından yakaladın. İkiniz birlikte uçurumun kenarından aştınız.'),
+        Choice(textVariations: ['Son gücünle ayağa kalk ve kafa tut'], statEffects: {'yigitlik': 10}, statLabel: 'Ayakta Ölüm', setsFlag: 'ayakta_olum', outcomeText: 'Yerden hançer kaptın. Titreyen bacaklarınla doğruldun. Genç komutan bir adım geri attı — gözlerinde korku belirdi. Efsaneler ölmez, sadece diz çöker. Sen diz çökmedin.'),
+        Choice(textVariations: ['Orduna geri çekilme emri ver'], statEffects: {'liderlik': 10, 'onur': 5}, statLabel: 'Fedakarlık', setsFlag: 'fedakarlik_olumu', outcomeText: 'Son nefesinle "Geri çekilin!" diye bağırdın. Sesinde hiç çatlama yoktu. Ordun güvene çekilirken sen tek başına kaldın. Bir komutan böyle ölür.'),
+        Choice(textVariations: ['Komutanı uçuruma çek'], statEffects: {'vahset': 10, 'kaos': 5}, statLabel: 'Körlük', setsFlag: 'beraber_olum', outcomeText: 'Zırhından yakaladın. Çığlıklarınız birbirine karıştı. İkiniz birlikte uçurumun kenarından aştınız. İki ordu donup baktı — komutansız kaldı her ikisi de.'),
       ],
     ),
     GameEvent(
@@ -6860,9 +7450,9 @@ List<GameEvent> buildPostFinaleEvents() {
         'Son birkaç gündür ziyaretçi sayısı azaldı. Sadece varisin her gün geliyor — giderek daha uzun kalan, daha az konuşan ziyaretler. Bu gece kapıyı kilitledi.\n\n"Beni küçük gördüğünü düşündüm mü? Her gün. Şimdi sıra bende."\n\nElleri titriyor ama gözleri kararlı. Hâlâ bir hamle yapabilirsin.',
       ],
       choices: [
-        Choice(textVariations: ['Son gücünle yataktan fırla, boğazına yapış'], statEffects: {'guc': 5, 'vahset': 5}, statLabel: 'Kanlı Döşek', setsFlag: 'varisi_oldur', outcomeText: 'Yataktan fırladın. Parmaklarınla boğazına yapıştın.'),
-        Choice(textVariations: ['Gülümse ve kaderi kabul et'], statEffects: {'onur': 10}, statLabel: 'Huzurlu Çöküş', setsFlag: 'kaderi_kabul', outcomeText: 'Gözlerini kapattın. Bu dünya artık senin sorunun değil.'),
-        Choice(textVariations: ['Sadık muhafızına gizli işaret ver'], statEffects: {'kurnazlik': 10}, statLabel: 'Stratejik Ölüm', setsFlag: 'gizli_vasiyet', outcomeText: 'Konuşamazdın ama köşedeki dilsiz muhafızın gözleri anladı.'),
+        Choice(textVariations: ['Son gücünle yataktan fırla, boğazına yapış'], statEffects: {'guc': 5, 'vahset': 5}, statLabel: 'Kanlı Döşek', setsFlag: 'varisi_oldur', outcomeText: 'Yataktan fırladın — hasta değildin artık, sadece öfkeliydin. Parmaklarınla boğazına yapıştın. Haykırdı. Ama sesini duyan olmadı. İkisi de sabah bulundu.'),
+        Choice(textVariations: ['Gülümse ve kaderi kabul et'], statEffects: {'onur': 10}, statLabel: 'Huzurlu Çöküş', setsFlag: 'kaderi_kabul', outcomeText: 'Gülümseyerek gözlerini kapattın. Bu dünya artık senin sorunun değil. Dışarıdaki fırtınaları duyamıyorsun. Huzur — bunu hak ediyordun.'),
+        Choice(textVariations: ['Sadık muhafızına gizli işaret ver'], statEffects: {'kurnazlik': 10}, statLabel: 'Stratejik Ölüm', setsFlag: 'gizli_vasiyet', outcomeText: 'Konuşamazdın ama köşedeki dilsiz muhafızın gözleri anladı. On yıldır seninle yürüdü. Bu işareti yıllar önce öğretti ona. Varisini bir sonraki sabah bulamadılar.'),
       ],
     ),
     GameEvent(
@@ -6910,9 +7500,9 @@ List<GameEvent> buildPostFinaleEvents() {
         'Büyük oğlun beklemiyordu. Vasiyet okunmadan önce adımını attı. Taçı aldı, başına koydu. Sesi soğuktu:\n\n"Ben artık kral olduğuma göre, rakip varis kabul etmiyorum. Kardeşlerim avluda toplanacak."\n\nKüçükler ağlamıyor, sadece sana bakıyor. Bu senin kurduğun hanedan.',
       ],
       choices: [
-        Choice(textVariations: ['Sessiz kal ve infaza izin ver'], statEffects: {'zalimlik': 5}, statLabel: 'Demir Miras', setsFlag: 'kardes_katliami', outcomeText: 'Avludan çocuklarının çığlıklarını dinledin. Taht sarsılmazdı.'),
-        Choice(textVariations: ['Araya gir ve küçükleri koru'], statEffects: {'onur': 10, 'liderlik': 5}, statLabel: 'Babaya Karşı Oğul', setsFlag: 'babaya_karsi_ogul', outcomeText: '"Ben daha ölmedim!" Kılıcını çekip kardeşlerinin önüne geçtin.'),
-        Choice(textVariations: ["Oğlunun sana da suikast planladığını anla"], statEffects: {'kurnazlik': 10}, statLabel: 'Zehirli Taht', setsFlag: 'krala_suikast', outcomeText: "Oğlunun gözlerinde sana yönelik sinsi bakışı fark ettin. Önce davranmalısın."),
+        Choice(textVariations: ['Sessiz kal ve infaza izin ver'], statEffects: {'zalimlik': 5}, statLabel: 'Demir Miras', setsFlag: 'kardes_katliami', outcomeText: 'Ellerini masanın üstünde kavuşturdun. Avludan sesler yükseldi. Sonra kesildi. Büyük oğlun seni inceledi — gözlerinde kabul vardı. Taht sarsılmazdı. Ama hiçbir zaman tamir edilemeyecek bir şey kırılmıştı.'),
+        Choice(textVariations: ['Araya gir ve küçükleri koru'], statEffects: {'onur': 10, 'liderlik': 5}, statLabel: 'Babaya Karşı Oğul', setsFlag: 'babaya_karsi_ogul', outcomeText: '"Ben daha ölmedim!" Kılıcını çekip kardeşlerinin önüne geçtin. Büyük oğlun dondu. Sonra gülümsedi, ama gülüşü soğuktu. "Tamam baba. Bu sefer." dedi. Bu sefer.'),
+        Choice(textVariations: ["Oğlunun sana da suikast planladığını anla"], statEffects: {'kurnazlik': 10}, statLabel: 'Zehirli Taht', setsFlag: 'krala_suikast', outcomeText: "Oğlunun gözlerinde sana yönelik sinsi bakışı fark ettin — kardeşler infaz edilmeden önce sıra sana gelecekti. Önce davranmalısın. Bu oyunu sen de oynayabilirsin."),
       ],
     ),
     GameEvent(
@@ -6978,9 +7568,9 @@ List<GameEvent> buildPostFinaleEvents() {
         'Zehirin etkisi hızlı oldu ama ölümcül değil — henüz. Görüşün kararıyor, ayakların titremeye başladı. Etrafına bak: tüm kapılar kilitli, silahlar sende değil, şamdanlar yanıyor.\n\nBu insanlar seni öldürmek için para aldı. Ne kadar vaktin var bilmiyorsun. Ama vaktin var.',
       ],
       choices: [
-        Choice(textVariations: ['Kırık şişeyle başdanışmanı hedef al'], statEffects: {'yigitlik': 10, 'dayaniklilik': 5}, statLabel: 'Kuduz Kurt', setsFlag: 'haini_oldur', outcomeText: 'Kırık şarap şişesini kaptın. Kılıç darbelerini umursamadan haine atıldın.'),
-        Choice(textVariations: ['Şömineye koş ve salonu ateşe ver'], statEffects: {'kaos': 10, 'acimasizlik': 5}, statLabel: 'Ateşin Kralı', setsFlag: 'salonu_yak', outcomeText: '"Benimle birlikte siz de yanacaksınız!" Yanan kütükleri halıların üzerine tekmedin.'),
-        Choice(textVariations: ['Kendi kalbine kırık cam sapla'], statEffects: {'onur': 15}, statLabel: 'Bükülmez İrade', setsFlag: 'kendi_olumunu_sec', outcomeText: '"Benim canımı siz alamazsınız!" Cam parçasını kalbine dayadın.'),
+        Choice(textVariations: ['Kırık şişeyle başdanışmanı hedef al'], statEffects: {'yigitlik': 10, 'dayaniklilik': 5}, statLabel: 'Kuduz Kurt', setsFlag: 'haini_oldur', outcomeText: 'Kırık şarap şişesini kaptın. Kılıç darbelerini umursamadan haine atıldın — tek ağlamak istediğin şey sahte gülüşüydü. Yaralandın. Ama onu götürdün.'),
+        Choice(textVariations: ['Şömineye koş ve salonu ateşe ver'], statEffects: {'kaos': 10, 'acimasizlik': 5}, statLabel: 'Ateşin Kralı', setsFlag: 'salonu_yak', outcomeText: '"Benimle birlikte siz de yanacaksınız!" Yanan kütükleri halıların üzerine tekmedin. Alevler çabuk büyüdü. Kapılar kilitliydi — içeriden de, dışarıdan da.'),
+        Choice(textVariations: ['Kendi kalbine kırık cam sapla'], statEffects: {'onur': 15}, statLabel: 'Bükülmez İrade', setsFlag: 'kendi_olumunu_sec', outcomeText: '"Benim canımı siz alamazsınız!" Cam parçasını kalbine dayadın. Salon dondu. Paralı askerler ne yapacağını bilemedi. Ölümünü kendin seçmiştin — bu da son emrindir.'),
       ],
     ),
     GameEvent(
@@ -7046,9 +7636,9 @@ List<GameEvent> buildPostFinaleEvents() {
         'Köşk bekliyordu ki gece gelirsin. Ama sen gündüzün tam ortasında geldin. Kapı çöktü. Içeri daldın.\n\nTaş gibi duruyorlar. Üç yüzü tanıyorsun — her birini kendi elinle komutan yaptın. Şimdi seni öldürmek için buluşmuşlar.\n\nEski bir üstat bunu nasıl çözer?',
       ],
       choices: [
-        Choice(textVariations: ['Üçüne birden meydan oku'], statEffects: {'yigitlik': 15, 'dayaniklilik': 5}, statLabel: 'İhtiyar Aslan', setsFlag: 'tek_basina_savas', outcomeText: '"Dışarı çıkın, bu benim meselem!" Kendi yetiştirdiğin üç canavarla ölümüne karşı karşıya geldin.'),
-        Choice(textVariations: ['Açgözlülüklerini kullan'], statEffects: {'kurnazlik': 10, 'hirs': 5}, statLabel: "Köpeklerin Savaşı", setsFlag: 'hirs_tuzagi', outcomeText: '"İkinizi öldüren kişiye krallığımın yarısını vereceğim." Açgözlülükleri tetiklendi.'),
-        Choice(textVariations: ['Köşkü üzerlerine yıktır'], statEffects: {'acimasizlik': 10, 'kaos': 5}, statLabel: 'Külden İhanet', setsFlag: 'kosku_yak', outcomeText: 'Kapıları zincirlettin, köşkü içindekilerle beraber ateşe verdin.'),
+        Choice(textVariations: ['Üçüne birden meydan oku'], statEffects: {'yigitlik': 15, 'dayaniklilik': 5}, statLabel: 'İhtiyar Aslan', setsFlag: 'tek_basina_savas', outcomeText: '"Dışarı çıkın, bu benim meselem!" Kendi yetiştirdiğin üç canavarla ölümüne karşı karşıya geldin. Ellerindeki kılıçlar aynı anda yükseldi. Ama tereddüt ettiler — yetiştiren bir adamın gözleri bunlardı.'),
+        Choice(textVariations: ['Açgözlülüklerini kullan'], statEffects: {'kurnazlik': 10, 'hirs': 5}, statLabel: "Köpeklerin Savaşı", setsFlag: 'hirs_tuzagi', outcomeText: '"İkinizi öldüren kişiye krallığımın yarısını vereceğim." Açgözlülükleri tetiklendi. İkisi birbirine baktı — ve kılıçlar yana döndü. Yetiştirdiğin canavarları birbirine kırdırdın.'),
+        Choice(textVariations: ['Köşkü üzerlerine yıktır'], statEffects: {'acimasizlik': 10, 'kaos': 5}, statLabel: 'Külden İhanet', setsFlag: 'kosku_yak', outcomeText: 'Kapıları zincirlettin, köşkü içindekilerle beraber ateşe verdin. Pencereden baktın. Hiçbiri çıkamadı. Yıllarca emek verdiğin insanlar küle döndü — ve sen döndün.'),
       ],
     ),
     GameEvent(
@@ -8032,7 +8622,7 @@ List<GameEvent> buildPostFinaleEvents() {
       title: 'Kral\'ın Nizam Damgası',
       triggerAge: 43,
       baseAge: 43,
-      phaseOnly: GamePhase.phase2,
+      phaseOnly: GamePhase.phase3,
       requiresFlag: 'make_king',
       excludesFlag: 'kral_saray_duzeni_bitti',
       priority: 340,
@@ -8070,6 +8660,101 @@ List<GameEvent> buildPostFinaleEvents() {
           tensionEffect: -5,
           setsFlag: 'kral_saray_duzeni_bitti',
           outcomeText: 'Tecrübe ve tazelik yan yana. Divan dengelendi. "Bu kral sadece savaşmıyor, düşünüyor" dedi bir danışman.',
+        ),
+      ],
+    ),
+
+    // KRAL YOL — YAŞ 44-45
+    GameEvent(
+      id: 'p3_kral_dis_bask',
+      title: 'Komşunun Gölgesi',
+      triggerAge: 44,
+      baseAge: 44,
+      phaseOnly: GamePhase.phase3,
+      requiresFlag: 'make_king',
+      excludesFlag: 'kral_dis_bask_bitti',
+      priority: 330,
+      questionVariations: [
+        'Bir elçi saray kapısına dayandı — komşu topraklardaki lord kendi adına vergi istiyor. "Kral ya da değil, sınır benim kurallarımla çizilir" diyor. Cevabını bekliyor.',
+        'Sınır bölgesinden haber geldi: komşu lord kalesini genişletti, köylerin bir kısmı artık onun koruyuculuğunu talep ediyor. Ses çıkarmazsan zaaf olarak okuyacak.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Elçiyi geri gönder — sınır hattını askeri güçle çiz'],
+          statEffects: {},
+          statLabel: 'Kral Tepkisi',
+          goldEffect: -300,
+          prestigeEffect: 20,
+          tensionEffect: 25,
+          setsFlag: 'kral_dis_bask_bitti',
+          outcomeText: 'Ordu sınıra hareket etti. Lord geri çekildi. Kıta "bu kral zayıf değil" dedi — ama kaynayan kazan soğumadı.',
+        ),
+        Choice(
+          textVariations: ['Diplomat gönder — müzakere masası kur'],
+          statEffects: {},
+          statLabel: 'Diplomatik Kral',
+          goldEffect: -150,
+          prestigeEffect: 15,
+          tensionEffect: -5,
+          setsFlag: 'kral_dis_bask_bitti',
+          outcomeText: 'Masa kuruldu, anlaşmazlık ertelendi. Savaştan kaçındın ama lord avantajını hatırladı. Barış kısa ömürlü olabilir.',
+        ),
+        Choice(
+          textVariations: ['Vergiyi öde — şimdilik boyun eğ, zamanı gelince çıkarırsın hesabı'],
+          statEffects: {},
+          statLabel: 'Sabırlı Kral',
+          goldEffect: -500,
+          prestigeEffect: -15,
+          tensionEffect: -15,
+          setsFlag: 'kral_dis_bask_bitti',
+          outcomeText: 'Para verildi. Sessizlik sağlandı. Sarayda fısıltılar arttı: "Kral geri adım attı." Prestij zedelendi ama hazine ve ordu korundu.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p3_kral_soylu_fitne',
+      title: 'Büyük Ailelerin Fısıltısı',
+      triggerAge: 45,
+      baseAge: 45,
+      phaseOnly: GamePhase.phase3,
+      requiresFlag: 'make_king',
+      excludesFlag: 'kral_soylu_fitne_bitti',
+      priority: 325,
+      questionVariations: [
+        'Bir güvenilir kaynak haber getirdi: üç büyük soylunun toplanıp seni konu ettiğini duydu. Tam ne konuştukları belirsiz — ama atmosfer ağır. Ne yapacaksın?',
+        'Saray divani sırasında farklı bir hava vardı. Soylu aileler arasında bakışlar alındı, kısa gülüşler. Tehdit mi, şaka mı, yoksa gerçek bir örgütlenme mi?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Casuslarınla tüm toplantıları izlet — kanıt topla'],
+          statEffects: {},
+          statLabel: 'İzleyen Kral',
+          goldEffect: -200,
+          prestigeEffect: 10,
+          tensionEffect: 5,
+          setsFlag: 'kral_soylu_fitne_bitti',
+          setsFlag2: 'soylu_gozetim_altinda',
+          outcomeText: 'Hafiyeler sarayı sardı. Bir ay içinde küçük bir yazışma ağı ortaya çıktı. Henüz tehlike değil — ama not edildi.',
+        ),
+        Choice(
+          textVariations: ['Soylu aileleri topluca ziyafete çağır — gücünü göster'],
+          statEffects: {},
+          statLabel: 'Güç Gösterisi',
+          goldEffect: -400,
+          prestigeEffect: 25,
+          tensionEffect: -10,
+          setsFlag: 'kral_soylu_fitne_bitti',
+          outcomeText: 'Saray sofrasında kral en parlak oldu. Ziyafet boyunca hiç kimse yüzleşme gözü atmadı. Sessiz bir mesaj verildi: "Kral hâlâ burada."',
+        ),
+        Choice(
+          textVariations: ['Görmezden gel — belirsiz dedikodular için kaynak harcama'],
+          statEffects: {},
+          statLabel: 'Soğukkanlı Kral',
+          prestigeEffect: -5,
+          tensionEffect: 15,
+          setsFlag: 'kral_soylu_fitne_bitti',
+          outcomeText: 'Sessiz kaldın. Dedikodular şimdilik söndü. Ama fısıltıların duman olmadan çıkmadığını biliyorsun.',
         ),
       ],
     ),

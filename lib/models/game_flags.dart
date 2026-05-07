@@ -35,6 +35,9 @@ class GameFlags {
 
   int aktifZincirAsama = 0;
   String? sessionWifeName;
+  String? unvan; // Şöhret unvanı
+  String? kingdomName;    // Kral olunca seçilen krallık adı
+  LordFaction? kingdomArma; // Seçilen arma (hangi lord'un logosu)
 
   final Set<String> _flags = {};
 
@@ -58,6 +61,9 @@ class GameFlags {
     aktifZincirAsama = 0;
     sessionWifeName = null;
     veliahtId = null;
+    unvan = null;
+    kingdomName = null;
+    kingdomArma = null;
   }
 
   // Veliaht getter — veliahtId varsa o çocuk, yoksa en yüksek statlı canlı çocuk
@@ -108,6 +114,9 @@ class GameFlags {
         'aktifZincirAsama': aktifZincirAsama,
         'sessionWifeName': sessionWifeName,
         'flags': _flags.toList(),
+        'unvan': unvan,
+        'kingdomName': kingdomName,
+        'kingdomArma': kingdomArma?.name,
       };
 
   factory GameFlags.fromJson(Map<String, dynamic> json) {
@@ -167,6 +176,11 @@ class GameFlags {
     }
     gf.aktifZincirAsama = json['aktifZincirAsama'] ?? 0;
     gf.sessionWifeName = json['sessionWifeName'];
+    gf.unvan = json['unvan'];
+    gf.kingdomName = json['kingdomName'];
+    if (json['kingdomArma'] != null) {
+      try { gf.kingdomArma = LordFaction.values.firstWhere((f) => f.name == json['kingdomArma']); } catch (_) {}
+    }
     if (json['flags'] != null) {
       gf._flags.addAll((json['flags'] as List).cast<String>());
     }

@@ -172,6 +172,18 @@ extension LordFactionX on LordFaction {
     }
   }
 
+  String get shortName {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Musakkaan';
+      case LordFaction.kizilSafakUgur:       return 'Kızıl Şafak';
+      case LordFaction.demirYurekOsmaniye:   return 'Osmaniye';
+      case LordFaction.gonulcelenAhmet:      return 'Ahmet';
+      case LordFaction.deliMehmet:           return 'Deli Mehmet';
+      case LordFaction.yigitKralKatili:      return 'Yiğit';
+      case LordFaction.kankusturanEmir:      return 'Emir';
+    }
+  }
+
   String get bolgeAdi {
     switch (this) {
       case LordFaction.musakkaan:            return 'Kuzey Kalesi';
@@ -184,15 +196,48 @@ extension LordFactionX on LordFaction {
     }
   }
 
+  // Krallık/Devlet adı (savaş haberlerinde, UI'da kullanılır)
+  String get kingdomTitle {
+    switch (this) {
+      case LordFaction.musakkaan:            return 'Kuzey Yaban Krallığı';
+      case LordFaction.kizilSafakUgur:       return 'Doğu Şafak Kağanlığı';
+      case LordFaction.demirYurekOsmaniye:   return 'Güney Geçitler Lordluğu';
+      case LordFaction.gonulcelenAhmet:      return 'Batı Kıyıları Prensliği';
+      case LordFaction.deliMehmet:           return 'Düzova Bozkır Hanlığı';
+      case LordFaction.yigitKralKatili:      return 'Adrian Yüksek Krallığı';
+      case LordFaction.kankusturanEmir:      return 'Azap Toprakları Emirliği';
+    }
+  }
+
   String get hanedanlik {
     switch (this) {
-      case LordFaction.musakkaan:            return 'Kurtların Hanedanı';
-      case LordFaction.kizilSafakUgur:       return 'Şafak Hanedanı';
-      case LordFaction.demirYurekOsmaniye:   return 'Çelik Hanedanı';
-      case LordFaction.gonulcelenAhmet:      return 'Altın Aslan Hanedanı';
-      case LordFaction.deliMehmet:           return 'Kara Taç Hanedanı';
-      case LordFaction.yigitKralKatili:      return 'Kan Hanedanı';
-      case LordFaction.kankusturanEmir:      return 'Kafatası Hanedanı';
+      case LordFaction.musakkaan:            return 'Karakurt Hanedanlığı';
+      case LordFaction.kizilSafakUgur:       return 'Şafak Hanedanlığı';
+      case LordFaction.demirYurekOsmaniye:   return 'Akeren Hanedanlığı';
+      case LordFaction.gonulcelenAhmet:      return 'Çakazade Hanedanlığı';
+      case LordFaction.deliMehmet:           return 'Delilata Hanedanlığı';
+      case LordFaction.yigitKralKatili:      return 'Karasancak Hanedanlığı';
+      case LordFaction.kankusturanEmir:      return 'Özkıyım Hanedanlığı';
+    }
+  }
+
+  // Her krallık için kısa lore hikayesi (Hanedanlar ekranı tap paneli)
+  String get loreStory {
+    switch (this) {
+      case LordFaction.musakkaan:
+        return 'Kuzey\'in buz gibi rüzgarları bu toprakları şekillendirdi. Karakurt Hanedanlığı, Adrian Kıtası\'nın hafızasına kılıçla kazınmıştır. Buradaki savaşçılar acıyı unutmayı değil, acıyı aşmayı öğrenir — güçlülerin yurdunda zayıflara yer yoktur.';
+      case LordFaction.kizilSafakUgur:
+        return 'Doğunun ilk ışığında binlerce asker tek nefes olur. Şafak Hanedanlığı\'nın sancağı yükseldiğinde, sadakat bir inanç hâline gelir. Bu kağanlıkta kimse yalnız savaşmaz — ya hepsi kazanır, ya hepsi düşer.';
+      case LordFaction.demirYurekOsmaniye:
+        return 'Dağ geçitlerini yüzyıllarca koruyan Akeren Hanedanlığı, esnekliği değil sertliği seçmiştir. Lordluğun her taşı bir savaşçının alın teriyle yoğrulmuştur. Buradan geçmek isteyenlerin önce bu geçitleri fethetmesi gerekir.';
+      case LordFaction.gonulcelenAhmet:
+        return 'Liman şehirlerinde kelimelerin kılıçlardan daha keskin olduğunu öğrenirsiniz. Çakazade Hanedanlığı, ticaret ve diplomasiyi savaş sanatının üstünde tutar. Burada en büyük zafer bir düşmanı öldürmek değil, onu dost yapmaktır.';
+      case LordFaction.deliMehmet:
+        return 'Düzova\'nın sonsuz bozkırında kurallara yer yoktur. Delilata Hanedanlığı\'nın savaşçıları öngörülemezliği en büyük silah olarak kullanır. Hesap kitap yapamazsınız — karşınızda sadece bir kasırga hissedersiniz.';
+      case LordFaction.yigitKralKatili:
+        return 'Bu topraklar bir zamanlar büyük bir imparatorluğun merkeziydi. Karasancak Hanedanlığı o mirası sahiplenerek zalimlikle gücü birleştirdi. Adrian Yüksek Krallığı\'nda taht hak edilmez — ele geçirilir.';
+      case LordFaction.kankusturanEmir:
+        return 'Çorak topraklarda hayatta kalmak zaten bir başarıdır. Özkıyım Hanedanlığı bu acımasızlığı bir kültüre dönüştürdü. Emirliğin siyah sancağı ufukta belirdiğinde düşman saflarında bir şey kırılır — umut.';
     }
   }
 

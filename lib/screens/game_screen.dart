@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:audioplayers/audioplayers.dart';
 import '../game/game_manager.dart';
 import '../models/choice.dart';
 import '../models/event.dart';
@@ -14,13 +13,12 @@ import '../providers/game_manager_provider.dart';
 import '../providers/game_ui_state_provider.dart';
 import '../providers/player_provider.dart';
 import '../providers/world_engine_provider.dart';
-import 'finale_screen.dart';
 import 'game_over_screen.dart';
 import 'result_screen.dart';
 import 'family_tree_screen.dart';
 import 'relationships_screen.dart';
 import 'world_state_screen.dart';
-import 'kingdom_detail_screen.dart';
+import 'hanedanlar_screen.dart';
 import '../services/audio_service.dart';
 
 const _bg      = Color(0xFF0F0A05);
@@ -203,6 +201,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
   void _continueAfterOutcome() {
     _outcomeTimer?.cancel();
     setState(() { _showOutcome = false; });
+
+    // Yeni kral oldu ve henüz arma/isim seçilmedi → seçim ekranı
+    if (_game.flags.isKing && !_game.flags.has('king_name_set')) {
+      Navigator.push(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) =>
+              HanedanlarScreen(flags: _game.flags, kingMode: true),
+          transitionsBuilder: (_, anim, __, child) =>
+              FadeTransition(opacity: anim, child: child),
+          transitionDuration: const Duration(milliseconds: 700),
+        ),
+      ).then((_) => _postChoiceNavigation());
+      return;
+    }
+
     _postChoiceNavigation();
   }
 
@@ -548,11 +562,22 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                   color: _game.flags.isKing ? _goldBr : _gold,
                   fontSize: 11, fontWeight: FontWeight.bold,
                 )),
-                const SizedBox(height: 4),
-                Text(
-                  _game.flags.isKing ? '"Taç ağır, omuz dayanıklı"' : '"Başarımız İsteğimizden"',
-                  style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic),
-                ),
+                if (_game.flags.unvan != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    _game.flags.unvan!,
+                    style: GoogleFonts.crimsonText(
+                      color: _game.flags.chosenLord?.themeColor ?? _gold,
+                      fontSize: 10, fontStyle: FontStyle.italic, fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ] else ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    _game.flags.isKing ? '"Taç ağır, omuz dayanıklı"' : '"Başarımız İsteğimizden"',
+                    style: GoogleFonts.crimsonText(color: _inkDim, fontSize: 11, fontStyle: FontStyle.italic),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
                 if (_game.flags.phase != GamePhase.prefinale) ...[
@@ -586,16 +611,6 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
     );
   }
 
-  void _showComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Yakında Eklenecek', style: GoogleFonts.cinzel(color: _gold)),
-        backgroundColor: _panel,
-        duration: const Duration(seconds: 1),
-      )
-    );
-  }
-
   Widget _buildSidebarMenu() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -605,7 +620,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
           Navigator.push(context, MaterialPageRoute(builder: (context) => FamilyTreeScreen(game: _game)));
         }),
         const SizedBox(height: 12),
-        _buildMenuBtn(Icons.public, 'Dünya Durumu', () {
+        _buildMenuBtn(Icons.public, 'Krallar', () {
           Navigator.push(context, MaterialPageRoute(builder: (context) => WorldStateScreen(flags: _game.flags)));
         }),
         const SizedBox(height: 12),
@@ -614,11 +629,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
         }),
         const SizedBox(height: 12),
         _buildMenuBtn(Icons.castle, 'Krallık', () {
-          if (_game.flags.chosenLord != null) {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => KingdomDetailScreen(faction: _game.flags.chosenLord!, flags: _game.flags)));
-          } else {
-            _showComingSoon();
-          }
+          Navigator.push(context, MaterialPageRoute(builder: (context) => HanedanlarScreen(flags: _game.flags)));
         }),
       ],
     );
@@ -670,7 +681,27 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
           ),
         ),
         const SizedBox(height: 8),
-        Text(faction.displayName, style: GoogleFonts.cinzel(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+        Text(
+          _game.flags.isKing
+              ? (_game.flags.kingdomName ?? faction.kingdomTitle)
+              : faction.kingdomTitle,
+          textAlign: TextAlign.right,
+          style: GoogleFonts.cinzel(
+            color: Colors.white,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            shadows: [const Shadow(color: Colors.black, blurRadius: 4)],
+          ),
+        ),
+        Text(
+          faction.hanedanlik,
+          textAlign: TextAlign.right,
+          style: GoogleFonts.cinzel(
+            color: faction.themeColor.withValues(alpha: 0.8),
+            fontSize: 8,
+            shadows: [const Shadow(color: Colors.black, blurRadius: 4)],
+          ),
+        ),
       ],
     );
   }

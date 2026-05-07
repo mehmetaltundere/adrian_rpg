@@ -61,6 +61,9 @@ class GameManager {
   final List<String> worldNews = [];
   final List<String> newsQueue = [];
 
+  // Son olay geçmişi (son 5 event, UI için)
+  final List<String> eventHistory = [];
+
   void addNews(String news) {
     newsQueue.add(news);
   }
@@ -105,12 +108,13 @@ class GameManager {
     res = res.replaceAll('{wife_name}',
         flags.sessionWifeName ?? (flags.wives.isNotEmpty ? flags.wives.last.isim : 'Leydi Gizem'));
 
-    res = res.replaceAll('{child_name}',
-        flags.children.isNotEmpty ? flags.children.last.isim : 'Küçük Varis');
-
-    // Çocuk yaşı: doğum yılından hesapla
-    if (flags.children.isNotEmpty) {
-      final childAge = currentYear - flags.children.last.dogumYili;
+    // {child_name}/{child_age}: önce veliaht, yoksa en büyük (first) çocuk
+    final refChild = flags.children.isNotEmpty
+        ? (flags.heir ?? flags.children.first)
+        : null;
+    res = res.replaceAll('{child_name}', refChild?.isim ?? 'Küçük Varis');
+    if (refChild != null) {
+      final childAge = currentYear - refChild.dogumYili;
       res = res.replaceAll('{child_age}', childAge > 0 ? '$childAge' : '1');
     } else {
       res = res.replaceAll('{child_age}', '?');
@@ -124,14 +128,17 @@ class GameManager {
       res = res.replaceAll('{wife_age}', '?');
     }
 
-    // Ölü lord güvenlik kontrolü: event düşman lordunu kontrol et
+    // Kral olunca {lord_name} = kendi krallığı; değilse lord adı
     if (flags.chosenLord != null) {
+      final lordNameStr = flags.isKing
+          ? (flags.kingdomName ?? flags.chosenLord!.kingdomTitle)
+          : flags.chosenLord!.displayName;
       res = res
-          .replaceAll('{lord_name}',  flags.chosenLord!.displayName)
-          .replaceAll('{lord_title}', '${flags.chosenLord!.displayName} Lord')
+          .replaceAll('{lord_name}',  lordNameStr)
+          .replaceAll('{lord_title}', flags.isKing ? 'Krallığın' : '${flags.chosenLord!.displayName} Lord')
           .replaceAll('{lord_motto}', flags.chosenLord!.motto)
           .replaceAll('{death_flavor}', flags.chosenLord!.deathFlavor)
-          .replaceAll('{personality_prefix}', flags.chosenLord!.personalityPrefix);
+          .replaceAll('{personality_prefix}', flags.isKing ? '' : flags.chosenLord!.personalityPrefix);
     } else {
       res = res
           .replaceAll('{lord_name}', 'Lordun')
@@ -270,6 +277,17 @@ class GameManager {
         if (ageCmp != 0) return ageCmp;
         return b.priority.compareTo(a.priority);
       });
+
+    // Tansiyon bant filtresi: kritik gerilim (≥81) → sadece kriz eventleri
+    if (flags.tension >= 81 && flags.phase != GamePhase.prefinale && activeGroup == null) {
+      final crisisPool = _events.where((e) =>
+        e.id.contains('kriz') ||
+        e.requiresFlag == 'kritik_gerilim' ||
+        e.requiresFlag == 'yuksek_gerilim' ||
+        e.choices.any((c) => c.tensionEffect < -5)
+      ).toList();
+      if (crisisPool.isNotEmpty) _events = crisisPool;
+    }
 
     // Aktif zincir varsa ama havuz boşsa, zinciri otomatik kapat ve yeniden filtrele
     if (activeGroup != null && _events.isEmpty) {
@@ -508,8 +526,43 @@ class GameManager {
       _postFinaleEventCount++;
     }
 
+    // Şöhret unvanını güncelle
+    _updateUnvan();
+
+    // Event geçmişi: son 5 olay tutulur
+    if (!event.id.startsWith('fallback') && !event.id.startsWith('news_')) {
+      eventHistory.insert(0, event.title);
+      if (eventHistory.length > 5) eventHistory.removeLast();
+    }
+
     // Auto-save
     SaveLoadService.saveGame(this);
+  }
+
+  // Dominant statlara göre şöhret unvanını hesapla
+  void _updateUnvan() {
+    if (flags.phase == GamePhase.prefinale) return;
+    final stats = player.statMap;
+    if (stats.values.every((v) => v == 0)) return;
+
+    // Her lord'un stat grubundaki toplam puanı hesapla
+    int best = -1;
+    LordFaction? bestLord;
+    for (final l in LordFaction.values) {
+      final score = l.matchStats.fold(0, (s, k) => s + (stats[k] ?? 0));
+      if (score > best) { best = score; bestLord = l; }
+    }
+    if (bestLord == null || best == 0) return;
+
+    flags.unvan = switch (bestLord) {
+      LordFaction.musakkaan          => 'Kuzey\'in Kasırgası',
+      LordFaction.kizilSafakUgur     => 'Kızıl Sancak',
+      LordFaction.demirYurekOsmaniye => 'Demir Yürek',
+      LordFaction.gonulcelenAhmet    => 'Altın Dil',
+      LordFaction.deliMehmet         => 'Deli Kurt',
+      LordFaction.yigitKralKatili    => 'Kara Gölge',
+      LordFaction.kankusturanEmir    => 'Kan Tüccarı',
+    };
   }
 
   void _generateWife(GameEvent event) {

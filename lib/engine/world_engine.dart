@@ -126,7 +126,7 @@ class WorldEngine implements ITickable {
           a.modifyRelation(b.id, -20);
           b.modifyRelation(a.id, -20);
           worldTension = (worldTension + 10).clamp(0, 100);
-          final msg = '⚔️ ${a.id.displayName} ansızın ${b.id.displayName}\'e savaş ilan etti!';
+          final msg = '⚔️ ${a.id.kingdomTitle} ansızın ${b.id.kingdomTitle}\'e savaş ilan etti!';
           eventLog.add(msg);
           newsQueue.add(msg);
           triggers.add(WorldTrigger(type: 'war_declared', primary: a.id, secondary: b.id));
@@ -139,7 +139,7 @@ class WorldEngine implements ITickable {
           a.modifyRelation(b.id, 15);
           b.modifyRelation(a.id, 10);
           worldTension = (worldTension - 5).clamp(0, 100);
-          final msg = '🕊️ ${a.id.displayName} ↔ ${b.id.displayName} arasında barış sağlandı.';
+          final msg = '🕊️ ${a.id.kingdomTitle} ↔ ${b.id.kingdomTitle} arasında barış sağlandı.';
           eventLog.add(msg);
           newsQueue.add(msg);
           triggers.add(WorldTrigger(type: 'peace_achieved', primary: a.id, secondary: b.id));
@@ -155,7 +155,7 @@ class WorldEngine implements ITickable {
           a.setTribute(b.id, 15);
           a.modifyRelation(b.id, -10);
           b.modifyRelation(a.id, -20);
-          final msg = '💰 ${a.id.displayName}, ${b.id.displayName} lordunu haraca bağladı!';
+          final msg = '💰 ${a.id.kingdomTitle}, ${b.id.kingdomTitle}\'ni haraca bağladı!';
           eventLog.add(msg);
           newsQueue.add(msg);
           triggers.add(WorldTrigger(type: 'tribute_demanded', primary: a.id, secondary: b.id));
@@ -171,7 +171,7 @@ class WorldEngine implements ITickable {
           b.addAlly(a.id);
           a.modifyRelation(b.id, 10);
           b.modifyRelation(a.id, 10);
-          final msg = '🤝 ${a.id.displayName} ↔ ${b.id.displayName} arasında yeni bir ittifak kuruldu!';
+          final msg = '🤝 ${a.id.kingdomTitle} ↔ ${b.id.kingdomTitle} arasında yeni bir ittifak kuruldu!';
           eventLog.add(msg);
           newsQueue.add(msg);
           triggers.add(WorldTrigger(type: 'alliance_formed', primary: a.id, secondary: b.id));
@@ -182,7 +182,7 @@ class WorldEngine implements ITickable {
           b.wealth -= 20;
           a.wealth += 10;
           a.modifyRelation(b.id, -5);
-          eventLog.add('🚫 ${a.id.displayName} → ${b.id.displayName} ambargo');
+          eventLog.add('🚫 ${a.id.kingdomTitle} → ${b.id.kingdomTitle} ambargo');
           // Ambargo hafif bir eylem, hasActedThisTick yakmıyoruz
         }
       case DiplomaticAction.none:
@@ -204,7 +204,7 @@ class WorldEngine implements ITickable {
             a.startWarWith(enemyId);
             enemy.startWarWith(a.id);
             worldTension = (worldTension + 5).clamp(0, 100);
-            final msg = '⚔️ ${a.id.displayName}, müttefiki ${allyId.displayName} için ${enemyId.displayName}\'e savaş açtı!';
+            final msg = '⚔️ ${a.id.kingdomTitle}, müttefiki ${allyId.kingdomTitle} için ${enemyId.kingdomTitle}\'e savaş açtı!';
             eventLog.add(msg);
             newsQueue.add(msg);
             triggers.add(WorldTrigger(type: 'war_declared', primary: a.id, secondary: enemyId));
@@ -234,14 +234,14 @@ class WorldEngine implements ITickable {
         if (scoreA >= scoreB) {
           a.militaryPower -= 3;
           b.militaryPower -= 8;
-          eventLog.add('🏆 ${a.id.displayName} bu tur üstün geldi (vs ${b.id.displayName})');
+          eventLog.add('🏆 ${a.id.kingdomTitle} bu tur üstün geldi (vs ${b.id.kingdomTitle})');
           if (b.militaryPower < 25 && b.militaryPower + 8 >= 25) {
             triggers.add(WorldTrigger(type: 'lord_at_risk', primary: b.id, secondary: a.id));
           }
         } else {
           b.militaryPower -= 3;
           a.militaryPower -= 8;
-          eventLog.add('🏆 ${b.id.displayName} bu tur üstün geldi (vs ${a.id.displayName})');
+          eventLog.add('🏆 ${b.id.kingdomTitle} bu tur üstün geldi (vs ${a.id.kingdomTitle})');
           if (a.militaryPower < 25 && a.militaryPower + 8 >= 25) {
             triggers.add(WorldTrigger(type: 'lord_at_risk', primary: a.id, secondary: b.id));
           }
@@ -255,7 +255,7 @@ class WorldEngine implements ITickable {
       if (f.isAlive && f.militaryPower <= 0) {
         f.isAlive = false;
         worldTension = (worldTension - 10).clamp(0, 100);
-        final msg = '💀 ${f.id.displayName} yenildi ve hanedanı yıkıldı!';
+        final msg = '💀 ${f.id.kingdomTitle} yenildi ve hanedanı yıkıldı!';
         eventLog.add(msg);
         newsQueue.add(msg);
         triggers.add(WorldTrigger(type: 'lord_killed', primary: f.id));
@@ -271,7 +271,7 @@ class WorldEngine implements ITickable {
     for (final f in livingFactions) {
       if (f.militaryPower >= 80 && (f.militaryPower - 3) < 80) {
         triggers.add(WorldTrigger(type: 'lord_powerful', primary: f.id));
-        final msg = '💪 ${f.id.displayName} kıtanın en güçlü lordu hâline geldi!';
+        final msg = '💪 ${f.id.kingdomTitle} kıtanın en güçlü krallığı hâline geldi!';
         eventLog.add(msg);
         newsQueue.add(msg);
       }

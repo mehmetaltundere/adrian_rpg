@@ -265,7 +265,7 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
     final src      = _sourceColor(wife.kaynak);
     final age      = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili + 25 : 25;
     final yrs      = wife.evlilikYili > 0 ? gm.currentYear - wife.evlilikYili : 0;
-    final isKralic = gm.flags.has('es_kralic') && gm.flags.wives.isNotEmpty && gm.flags.wives.first.isim == wife.isim;
+    final isKralic = gm.flags.has('es_kralic') && gm.flags.wives.isNotEmpty && gm.flags.wives.last.isim == wife.isim;
     final borderC  = isKralic ? const Color(0xFFFFD700) : (wife.hayatta ? src.withValues(alpha: 0.7) : _inkDim.withValues(alpha: 0.4));
     return Container(
       padding: const EdgeInsets.all(8),
@@ -306,6 +306,7 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
           const SizedBox(height: 3),
           Text(_sourceLabel(wife.kaynak), style: TextStyle(color: isKralic ? const Color(0xFFFFD700) : src, fontSize: 7.5)),
           Text('$age yaş${yrs > 0 ? " · ${yrs}y evli" : ""}', style: const TextStyle(color: _inkDim, fontSize: 7.5)),
+          Text(_karakterLabel(wife.karakter), style: TextStyle(color: _inkDim.withValues(alpha: 0.7), fontSize: 7, fontStyle: FontStyle.italic)),
           const SizedBox(height: 4),
           _miniBar(wife.sadakat, wife.hayatta ? src : _inkDim),
         ],
@@ -318,6 +319,15 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
     final isHeir = flags.veliahtId == child.id || (flags.veliahtId == null && flags.heir?.id == child.id);
     final age    = gm.currentYear - child.dogumYili;
     final kColor = _karakterColor(child.karakter);
+
+    // Top stat
+    MapEntry<String, int>? topStat;
+    if (child.statlar.isNotEmpty) {
+      final sorted = child.statlar.entries.where((e) => e.value > 0).toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      if (sorted.isNotEmpty) topStat = sorted.first;
+    }
+
     return GestureDetector(
       onTap: child.hayatta && !child.gizli ? () => _setVeliaht(child.id) : null,
       child: Container(
@@ -354,6 +364,11 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
             const SizedBox(height: 3),
             Text(_karakterLabel(child.karakter), style: TextStyle(color: kColor, fontSize: 7.5)),
             Text('$age yaş', style: const TextStyle(color: _inkDim, fontSize: 7.5)),
+            if (topStat != null) ...[
+              const SizedBox(height: 2),
+              Text('${topStat.key.toUpperCase()} ${topStat.value}',
+                style: TextStyle(color: kColor.withValues(alpha: 0.8), fontSize: 7, fontWeight: FontWeight.bold)),
+            ],
             if (child.hayatta && !child.gizli)
               Padding(
                 padding: const EdgeInsets.only(top: 3),

@@ -3,7 +3,6 @@ import '../data/dynamic_events.dart';
 import '../game/game_manager.dart';
 import '../models/choice.dart';
 import '../models/event.dart';
-import '../models/lord_faction.dart';
 import '../services/save_load_service.dart';
 import 'game_manager_provider.dart';
 import 'player_provider.dart';
@@ -47,6 +46,8 @@ class EventFlowState {
 class EventFlowNotifier extends Notifier<EventFlowState> {
   GameManager get _gm => ref.read(gameManagerProvider);
 
+  int _lastDynamicAge = -99; // trigger cooldown
+
   @override
   EventFlowState build() {
     ref.listen<WorldEngineState>(worldEngineProvider, (_, __) {
@@ -76,35 +77,55 @@ class EventFlowNotifier extends Notifier<EventFlowState> {
 
     final worldEngine = ref.read(worldEngineProvider.notifier).engine;
 
-    // ADIM 1: Haber Kesici — tüm bekleyen haberler tek sayfada toplanır
+    // ADIM 1: Haber Kesici — kral olunca dünya haberleri interrupt etmez
     if (worldEngine.newsQueue.isNotEmpty && !gm.flags.isDead) {
-      final allNews = worldEngine.newsQueue.join('\n\n');
-      return EventFlowState(
-        currentEvent: GameEvent(
-          id: 'news_interceptor',
-          baseAge: gm.player.age,
-          triggerAge: gm.player.age,
-          title: 'DÜNYADAN HABERLER',
-          questionVariations: [allNews],
-          choices: [Choice(textVariations: ['Devam Et'], statEffects: {}, statLabel: '')],
-        ),
-        resolvedQuestion: allNews,
-        resolvedChoiceTexts: ['Devam Et'],
-      );
+      if (gm.flags.isKing) {
+        worldEngine.newsQueue.clear();
+      } else {
+        final allNews = worldEngine.newsQueue.join('\n\n');
+        return EventFlowState(
+          currentEvent: GameEvent(
+            id: 'news_interceptor',
+            baseAge: gm.player.age,
+            triggerAge: gm.player.age,
+            title: 'DÜNYADAN HABERLER',
+            questionVariations: [allNews],
+            choices: [Choice(textVariations: ['Devam Et'], statEffects: {}, statLabel: '')],
+          ),
+          resolvedQuestion: allNews,
+          resolvedChoiceTexts: ['Devam Et'],
+        );
+      }
     }
 
-    // ADIM 1.5: WorldEngine Trigger → Reaktif dinamik event (sadece post-finale)
+    // ADIM 1.5: WorldEngine Trigger → sadece post-finale, kral değilse, cooldown
     if (worldEngine.triggers.isNotEmpty) {
-      final trigger = worldEngine.triggers.removeAt(0);
-      final dynamicEvent = DynamicEventFactory.build(trigger, gm);
-      if (dynamicEvent != null) {
-        return EventFlowState(
-          currentEvent: dynamicEvent,
-          resolvedQuestion: gm.resolveText(dynamicEvent.randomQuestion(), event: dynamicEvent),
-          resolvedChoiceTexts: dynamicEvent.choices
-              .map((c) => gm.resolveText(c.randomText(), event: dynamicEvent))
-              .toList(),
-        );
+      if (gm.flags.isKing) {
+        // Kral: lord-bağımlı "senin lordun ne yaparsın" soruları geçersiz
+        worldEngine.triggers.clear();
+      } else {
+        final age = gm.player.age;
+        if (age - _lastDynamicAge >= 2) {
+          // İlk geçerli trigger'ı al, geri kalanı temizle
+          GameEvent? dynamicEvent;
+          while (worldEngine.triggers.isNotEmpty && dynamicEvent == null) {
+            final trigger = worldEngine.triggers.removeAt(0);
+            dynamicEvent = DynamicEventFactory.build(trigger, gm);
+          }
+          worldEngine.triggers.clear();
+          if (dynamicEvent != null) {
+            _lastDynamicAge = age;
+            return EventFlowState(
+              currentEvent: dynamicEvent,
+              resolvedQuestion: gm.resolveText(dynamicEvent.randomQuestion(), event: dynamicEvent),
+              resolvedChoiceTexts: dynamicEvent.choices
+                  .map((c) => gm.resolveText(c.randomText(), event: dynamicEvent))
+                  .toList(),
+            );
+          }
+        } else {
+          worldEngine.triggers.clear();
+        }
       }
     }
 
@@ -227,7 +248,10 @@ class EventFlowNotifier extends Notifier<EventFlowState> {
   }
 
   /// Oyun baştan başladığında veya kayıt yüklendiğinde state'i sıfırla.
-  void reset() => state = _buildCurrentState();
+  void reset() {
+    _lastDynamicAge = -99;
+    state = _buildCurrentState();
+  }
 }
 
 final eventFlowProvider =

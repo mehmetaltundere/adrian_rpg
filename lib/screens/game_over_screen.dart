@@ -214,6 +214,51 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                     ],
                   ),
                 ),
+
+                // ── Son Olaylar ───────────────────────────────────────
+                if (widget.game.eventHistory.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1A1008).withValues(alpha: 0.8),
+                      border: Border.all(color: const Color(0xFF3D2800)),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'SON OLAYLAR',
+                          style: GoogleFonts.cinzel(
+                            color: const Color(0xFFD4C9B0).withValues(alpha: 0.5),
+                            fontSize: 12, letterSpacing: 2,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        ...widget.game.eventHistory.asMap().entries.map((e) => Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            children: [
+                              Text('${e.key + 1}.',
+                                style: const TextStyle(
+                                  color: Color(0xFF5A3D00), fontSize: 11)),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(e.value,
+                                  style: GoogleFonts.cinzel(
+                                    color: const Color(0xFFD4C9B0).withValues(alpha: 0.7),
+                                    fontSize: 11,
+                                  )),
+                              ),
+                            ],
+                          ),
+                        )),
+                      ],
+                    ),
+                  ),
+                ],
+
                 const SizedBox(height: 48),
                 ElevatedButton(
                   onPressed: _restartGame,
