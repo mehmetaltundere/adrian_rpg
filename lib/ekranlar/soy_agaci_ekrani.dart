@@ -98,13 +98,14 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
                   Expanded(child: _emptyState())
                 else
                   Expanded(
-                    child: SingleChildScrollView(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: SizedBox(
-                          width: canvasW,
-                          height: canvasH,
-                          child: Stack(
+                    child: InteractiveViewer(
+                      boundaryMargin: const EdgeInsets.all(80),
+                      minScale: 0.5,
+                      maxScale: 2.0,
+                      child: SizedBox(
+                        width: canvasW,
+                        height: canvasH,
+                        child: Stack(
                             clipBehavior: Clip.none,
                             children: [
                               Positioned.fill(
@@ -151,7 +152,6 @@ class _FamilyTreeScreenState extends State<FamilyTreeScreen> {
                         ),
                       ),
                     ),
-                  ),
               ],
             ),
           ),

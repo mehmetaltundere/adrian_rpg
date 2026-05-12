@@ -189,6 +189,49 @@ class _ResultScreenState extends ConsumerState<ResultScreen>
                     ),
                   ],
 
+                  // Son yaşanan olaylar
+                  if (_showStats && widget.game.eventHistory.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: _panelBg2,
+                        border: Border.all(color: _borderColor),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'SON OLAYLAR',
+                            style: GoogleFonts.cinzel(
+                              color: _inkDim,
+                              fontSize: 12, letterSpacing: 2,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          ...widget.game.eventHistory.asMap().entries.map((e) => Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Row(
+                              children: [
+                                Text('${e.key + 1}.',
+                                  style: const TextStyle(color: _borderGold, fontSize: 11)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(e.value,
+                                    style: GoogleFonts.cinzel(
+                                      color: _ink.withValues(alpha: 0.7),
+                                      fontSize: 11,
+                                    )),
+                                ),
+                              ],
+                            ),
+                          )),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
                   // Yeniden başla
                   if (_showDetails) ...[
                     _buildPlayAgainButton(context),
