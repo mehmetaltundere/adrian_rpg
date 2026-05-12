@@ -385,13 +385,19 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                       GestureDetector(
                         onTap: () {
                           setState(() {
-                            _timeMultiplier = _timeMultiplier == 1 ? 2 : 1;
+                            if (_timeMultiplier == 1) {
+                              _timeMultiplier = 2;
+                            } else if (_timeMultiplier == 2) {
+                              _timeMultiplier = 5;
+                            } else {
+                              _timeMultiplier = 1;
+                            }
                           });
                         },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: _timeMultiplier == 2 ? const Color(0xFF4A1E1E) : Colors.transparent,
+                            color: _timeMultiplier > 1 ? const Color(0xFF4A1E1E) : Colors.transparent,
                             border: Border.all(color: _goldDk),
                             borderRadius: BorderRadius.circular(4),
                           ),
