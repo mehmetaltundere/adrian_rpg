@@ -128,11 +128,14 @@ class GameManager {
       res = res.replaceAll('{wife_age}', '?');
     }
 
-    // Kral olunca {lord_name} = kendi krallığı; değilse hanedanlık adı
+    // Kral olunca {lord_name} = kendi krallığı; ölüyse "Merhum X"; değilse hanedanlık adı
     if (flags.chosenLord != null) {
+      final lordIsDead = flags.deadLords.contains(flags.chosenLord);
       final lordNameStr = flags.isKing
           ? (flags.kingdomName ?? flags.chosenLord!.kingdomTitle)
-          : flags.chosenLord!.hanedanlik;
+          : (lordIsDead
+              ? 'Merhum ${flags.chosenLord!.hanedanlik}'
+              : flags.chosenLord!.hanedanlik);
       res = res
           .replaceAll('{lord_name}',  lordNameStr)
           .replaceAll('{lord_title}', flags.isKing ? 'Krallığın' : '${flags.chosenLord!.hanedanlik}')
@@ -494,6 +497,11 @@ class GameManager {
       } else if (choice.setsFlag2 == 'taht_savaşla_alindi' || choice.setsFlag2 == 'taht_satınla_alindi') {
         flags.set('taht_ele_gecirildi');
       }
+    }
+
+    // Taht Krizi: bağlı olunan lord öldü — state'e yansıt
+    if (event.id == 'p2_taht_krizi_baslangic' && flags.chosenLord != null) {
+      _killLord(flags.chosenLord!, 'taht krizi');
     }
 
     // Aktif zincir yönetimi

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:video_player/video_player.dart';
 import '../oyun/oyun_yoneticisi.dart';
 import 'oyun_ekrani.dart';
 import '../servisler/eski_versiyon_servisi.dart';
@@ -16,18 +17,27 @@ class GameOverScreen extends StatefulWidget {
 
 class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProviderStateMixin {
   late AnimationController _fadeCtrl;
+  late VideoPlayerController _videoCtrl;
+  bool _videoReady = false;
 
   @override
   void initState() {
     super.initState();
     _fadeCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 2))..forward();
     AudioService().stopBGM();
-    AudioService().playSFX('audio/death_scene.mp3');
+
+    _videoCtrl = VideoPlayerController.asset('assets/videolar/olum_sahnesi.mp4')
+      ..initialize().then((_) {
+        if (mounted) setState(() => _videoReady = true);
+        _videoCtrl.setVolume(1.0);
+        _videoCtrl.play();
+      });
   }
 
   @override
   void dispose() {
     _fadeCtrl.dispose();
+    _videoCtrl.dispose();
     super.dispose();
   }
 
@@ -78,18 +88,26 @@ class _GameOverScreenState extends State<GameOverScreen> with SingleTickerProvid
                 ),
                 const SizedBox(height: 20),
 
-                // ── Ölüm Sahnesi (GIF) ──────────────────────────────────────────────────
+                // ── Ölüm Sahnesi (Video) ────────────────────────────────────────────
                 Container(
-                  width: 200,
-                  height: 200,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: accentColor.withValues(alpha: 0.5), width: 2),
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/death_scene.gif'),
-                      fit: BoxFit.cover,
-                    ),
+                    border: Border.all(color: accentColor.withValues(alpha: 0.6), width: 2),
+                    boxShadow: [
+                      BoxShadow(color: accentColor.withValues(alpha: 0.25), blurRadius: 24, spreadRadius: 2),
+                    ],
                   ),
+                  clipBehavior: Clip.hardEdge,
+                  child: _videoReady
+                      ? AspectRatio(
+                          aspectRatio: _videoCtrl.value.aspectRatio,
+                          child: VideoPlayer(_videoCtrl),
+                        )
+                      : const SizedBox(
+                          width: double.infinity,
+                          height: 200,
+                          child: Center(child: CircularProgressIndicator(color: Color(0xFF8A2E2E))),
+                        ),
                 ),
                 const SizedBox(height: 24),
 
