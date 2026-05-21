@@ -62,8 +62,8 @@ extension LordFactionX on LordFaction {
       case LordFaction.kankusturanEmir:    return {LordFaction.musakkaan, LordFaction.yigitKralKatili, LordFaction.deliMehmet, LordFaction.demirYurekOsmaniye, LordFaction.gonulcelenAhmet};
       case LordFaction.gonulcelenAhmet:    return {LordFaction.musakkaan, LordFaction.kankusturanEmir, LordFaction.demirYurekOsmaniye};
       case LordFaction.deliMehmet:         return {LordFaction.yigitKralKatili, LordFaction.kankusturanEmir, LordFaction.demirYurekOsmaniye, LordFaction.kizilSafakUgur};
-      case LordFaction.kizilSafakUgur:     return {LordFaction.deliMehmet};
-      case LordFaction.demirYurekOsmaniye: return {LordFaction.gonulcelenAhmet, LordFaction.kankusturanEmir, LordFaction.deliMehmet};
+      case LordFaction.kizilSafakUgur:     return {LordFaction.deliMehmet, LordFaction.demirYurekOsmaniye};
+      case LordFaction.demirYurekOsmaniye: return {LordFaction.gonulcelenAhmet, LordFaction.kankusturanEmir, LordFaction.deliMehmet, LordFaction.kizilSafakUgur};
     }
   }
 

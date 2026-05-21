@@ -6,7 +6,6 @@ class Player {
   int dayaniklilik, onur, vahset, liderlik;
   int sadakat, zalimlik, acimasizlik, hirs;
   int politik, ikna, kaos;
-  int prestige;
 
   Player()
       : name = 'Sör Adrian',
@@ -15,8 +14,7 @@ class Player {
         guc = 0, yigitlik = 0, kurnazlik = 0,
         dayaniklilik = 0, onur = 0, vahset = 0, liderlik = 0,
         sadakat = 0, zalimlik = 0, acimasizlik = 0, hirs = 0,
-        politik = 0, ikna = 0, kaos = 0,
-        prestige = 0;
+        politik = 0, ikna = 0, kaos = 0;
 
   void applyStats(Map<String, int> effects) {
     effects.forEach((stat, val) {
@@ -125,7 +123,6 @@ class Player {
         'politik': politik,
         'ikna': ikna,
         'kaos': kaos,
-        'prestige': prestige,
         'overrideRutbe': overrideRutbe,
       };
 
@@ -148,7 +145,6 @@ class Player {
     p.politik = json['politik'] ?? 0;
     p.ikna = json['ikna'] ?? 0;
     p.kaos = json['kaos'] ?? 0;
-    p.prestige = json['prestige'] ?? 0;
     p.overrideRutbe = json['overrideRutbe'];
     return p;
   }

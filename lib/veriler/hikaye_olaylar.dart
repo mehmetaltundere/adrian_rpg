@@ -1887,7 +1887,7 @@ List<GameEvent> buildHikayeEvents() {
       requiresFlag: 'taht_ele_gecirildi',
       priority: 400,
       questionVariations: [
-        'Kral öldü, taht krizi kapandı. Kıta yeni bir hükümdar bekliyor — ve o sen olabilirsin. Artık bu gerçekliği resmen kabul edecek misin?',
+        '{lord_name} öldü, taht krizi kapandı. Kıta yeni bir hükümdar bekliyor — ve o sen olabilirsin. Artık bu gerçekliği resmen kabul edecek misin?',
         'Savaş bitti. Taht boş. Ordun arkanda, saray sana bakıyor. Kral olmaya karar verdin; bu an söz saatiydi.',
         'Divan salonunda herkes susuyor. Taht senin için bırakıldı. Son adımı atacak mısın?',
       ],

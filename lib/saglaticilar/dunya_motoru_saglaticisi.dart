@@ -118,7 +118,7 @@ class WorldEngineNotifier extends Notifier<WorldEngineState> {
     for (final f in _engine.factions) {
       for (final enemy in f.isAtWarWith) {
         final key = ([f.id.name, enemy.name]..sort()).join('_vs_');
-        if (seenWars.add(key)) flags.activeWars[key] = 3;
+        if (seenWars.add(key)) flags.activeWars.putIfAbsent(key, () => 3);
       }
     }
 

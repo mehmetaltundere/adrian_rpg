@@ -553,7 +553,6 @@ List<GameEvent> buildGenericVeFaz1Events() {
       baseAge: 22,
       phaseOnly: GamePhase.phase1,
       priority: 100,
-      chainGroup: 'harac_seferi',
       questionVariations: [
         '{personality_prefix} {lord_name} seni huzuruna çağırdı. Taht odasında yalnız karşılaştınız. Bakışı sert, sesi alçak ama kesin: "Komşu toprakların lordu üç yıldır haraç göndermedi. Üç yıl! Bu bir küstahlık değil, meydan okumadır. Git, o altınları al. Sözle almak istersen al. Yoksa kaleyi yak ve küllerini gönder."\n\nElini kapı koluna götürürken ekledi: "Nasıl yaptığın önemli değil. Sonuç önemli."',
         '{personality_prefix} {lord_name}\'in gözleri sarayın karanlık köşelerinde sana kilitliydi. "Batı sınırında o açgözlü lord haracı yine geciktirdi," dedi, sesi tehditkâr bir fısıltıya dönüşerek. "Bu sefer not tutma, git. Gerekirse topraklarında bir şimşek gibi çak. Haraç ya da yangın — seçim onun."',
@@ -796,7 +795,6 @@ List<GameEvent> buildGenericVeFaz1Events() {
       phaseOnly: GamePhase.phase1,
       minPrestige: 15,
       priority: 150,
-      chainGroup: 'turnuva',
       questionVariations: [
         'Trompetler kıtanın dört bir yanına sesi taşıdı — {lord_name}\'in sarayında yıllık büyük turnuva başlıyor. Kalabalık arenaların zemini dövülen testereyle düzlenmiş. Şövalyeler meydanı doldurmuş.\n\n{lord_name} seni yanına çekti: "Sancağımı onurlandır. Bu arenada itibarımı taşıyacak birisi senden daha iyi kim olabilir?"\n\nAt ve silah seçimin bu mücadelenin kaderini belirleyecek.',
         'Büyük turnuva haberi geldiğinde saray hareketlendi. Kıtanın en iyi şövalyeleri toplanıyor. {lord_name}\'in gözleri parlıyor: "Sen de katılacaksın. Hem sancağım hem kılıcın meydanda olsun."\n\nTribünler dolup taşacak. Herkes seni izleyecek. Seçim: nasıl savaşacaksın?',

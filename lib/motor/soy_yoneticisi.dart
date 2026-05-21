@@ -2,6 +2,7 @@ import 'dart:math';
 import '../modeller/aile.dart';
 import '../modeller/lord_hanedanligi.dart';
 import 'temel_hanedanlik.dart';
+import 'dunya_tetikleyicisi.dart';
 
 class LineageManager {
   static const _erkekIsimleri = ['Aldın', 'Boran', 'Erhan', 'Kael', 'Leo', 'Gideon', 'Valerian'];
@@ -9,12 +10,13 @@ class LineageManager {
   static const _karakterler   = ['savasci', 'diplomat', 'tuccar', 'bilge', 'asi'];
 
   // Dünya motorunun her turunda tüm canlı faksiyonlar için çalışır
-  void tick(List<BaseFaction> factions, int currentYear, List<String> log, Random rng) {
+  void tick(List<BaseFaction> factions, int currentYear, List<String> log, Random rng,
+      {List<String>? newsQueue, List<WorldTrigger>? triggers}) {
     for (final f in factions) {
       if (!f.isAlive) continue;
       _growChildren(f.lineage, currentYear);
       _attemptBirth(f, currentYear, log, rng);
-      _checkSuccession(f, currentYear, log, rng);
+      _checkSuccession(f, currentYear, log, rng, newsQueue: newsQueue, triggers: triggers);
     }
   }
 
@@ -24,8 +26,13 @@ class LineageManager {
       if (!c.hayatta) continue;
       final yas = currentYear - c.dogumYili;
       if (yas > 0 && yas <= 18) {
-        final stat = _dominantStatFor(c.karakter);
-        c.statlar[stat] = ((c.statlar[stat] ?? 0) + 1).clamp(0, 100);
+        final dominant = _dominantStatFor(c.karakter);
+        c.statlar[dominant] = ((c.statlar[dominant] ?? 0) + 1).clamp(0, 100);
+        // Her 3 yılda bir ikincil stat da büyür (daha doğal dağılım)
+        if (yas % 3 == 0) {
+          final secondary = _secondaryStatFor(c.karakter);
+          c.statlar[secondary] = ((c.statlar[secondary] ?? 0) + 1).clamp(0, 100);
+        }
       }
     }
   }
@@ -38,6 +45,17 @@ class LineageManager {
       case 'bilge':    return 'politik';
       case 'asi':      return 'kaos';
       default:         return 'dayaniklilik';
+    }
+  }
+
+  String _secondaryStatFor(String karakter) {
+    switch (karakter) {
+      case 'savasci':  return 'dayaniklilik';
+      case 'diplomat': return 'ikna';
+      case 'tuccar':   return 'politik';
+      case 'bilge':    return 'kurnazlik';
+      case 'asi':      return 'yigitlik';
+      default:         return 'onur';
     }
   }
 
@@ -65,7 +83,8 @@ class LineageManager {
   }
 
   // Lord yaşlanır; sağlık sıfırlanırsa mirasçı devralır
-  void _checkSuccession(BaseFaction f, int currentYear, List<String> log, Random rng) {
+  void _checkSuccession(BaseFaction f, int currentYear, List<String> log, Random rng,
+      {List<String>? newsQueue, List<WorldTrigger>? triggers}) {
     f.ageLord(rng);
 
     if (f.lordHealth > 0) return;
@@ -85,7 +104,10 @@ class LineageManager {
     } else {
       // Mirasçı yok — hanedanlık çöküyor
       f.isAlive = false;
-      log.add('💀 ${f.id.displayName}: Mirasçısız kaldı, hanedan yıkıldı!');
+      final msg = '💀 ${f.id.displayName}: Mirasçısız kaldı, hanedan yıkıldı!';
+      log.add(msg);
+      newsQueue?.add(msg);
+      triggers?.add(WorldTrigger(type: 'lord_killed', primary: f.id));
     }
   }
 }

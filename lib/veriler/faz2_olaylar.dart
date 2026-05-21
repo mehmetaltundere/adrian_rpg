@@ -17,7 +17,6 @@ List<GameEvent> buildFaz2Events() {
       baseAge: 32,
       phaseOnly: GamePhase.phase2,
       priority: 200,
-      chainGroup: 'marriage_royal',
       questionVariations: [
         'Kral seni özel bir akşam yemeğine davet etti. Yanında kızı {wife_name} duruyor. "Cesaretini gördüm," dedi Kral ağır bir sesle. "Kızımı sana vermek istiyorum. Bu bir ödül değil, bir ittifak."',
       ],
@@ -490,6 +489,99 @@ List<GameEvent> buildFaz2Events() {
           statLabel: 'Bağımsız Lord',
           tensionEffect: 20,
           outcomeText: 'Yeni liderle aranda mesafe girdi. Ama artık kimsenin kölesi değilsin. Kıtada kendi adını yazıyorsun.',
+        ),
+      ],
+    ),
+
+    // =========================================================================
+    // NAİP YOLU — DEVAM OLAYLARI (prensi_destekledi path)
+    // =========================================================================
+
+    GameEvent(
+      id: 'p2_naip_prens_buyuyor',
+      title: 'Prensin Sesi',
+      triggerAge: 40,
+      baseAge: 40,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'prensi_destekledi',
+      excludesFlag: 'naip_prens_olayi_bitti',
+      priority: 170,
+      questionVariations: [
+        'Prens artık on sekiz yaşında. {lord_name}\'nin ardından geçen yıllar onu olgunlaştırdı — ya da olgunlaştırdığını sanıyorsun. Divan\'da ilk kez kendi kararını açıkladı: sana danışmadan. Naip olarak buna nasıl tepki verirsin?',
+        'Prens divan toplantısından önce sana geldi: "Artık naibe değil, babama ihtiyacım var." demedi ama gözleri öyle dedi. {lord_name}\'nin gölgesi hâlâ orada, ama genç adam artık kendi gölgesini arıyor. Ne yaparsın?',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Destek ver — tahtı ona devretmeye hazır olduğunu göster'],
+          statEffects: {'sadakat': 2, 'onur': 2},
+          statLabel: 'Gerçek Naip',
+          prestigeEffect: 25,
+          tensionEffect: -10,
+          setsFlag: 'naip_prens_olayi_bitti',
+          setsFlag2: 'prens_yetistirdi',
+          outcomeText: 'Prens divan\'da ilk bağımsız kararını aldı — küçük bir mesele, ama önemliydi. Sen geri adım attın. Herkes gördü. "İşte gerçek bir naip" dediler. Bu an tarihe geçecek.',
+        ),
+        Choice(
+          textVariations: ['Fren yap — henüz hazır değil, daha erken'],
+          statEffects: {'liderlik': 1, 'kurnazlik': 1},
+          statLabel: 'Kontrol',
+          tensionEffect: 15,
+          setsFlag: 'naip_prens_olayi_bitti',
+          outcomeText: 'Kararını divan öncesinde düzelttirdin. Prens boyun eğdi ama yüzü sertti. Araranızdaki çizgi biraz daha keskinleşti. Bu denge uzun sürmeyecek.',
+        ),
+        Choice(
+          textVariations: ['Prensle ortak karar al — eşit zemin kur'],
+          statEffects: {'politik': 2},
+          statLabel: 'Ortaklık',
+          tensionEffect: -5,
+          prestigeEffect: 15,
+          setsFlag: 'naip_prens_olayi_bitti',
+          outcomeText: 'İkisi birden divan önüne çıktınız. "Naip ve Prens ortak karar." Saray bu tabloyu sevdi. Geçiş döneminin en sağlıklı görüntüsü bu.',
+        ),
+      ],
+    ),
+
+    GameEvent(
+      id: 'p2_naip_tehdit',
+      title: 'Naipliğe Rakip',
+      triggerAge: 38,
+      baseAge: 38,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'naip_guc_pekistirdi',
+      excludesFlag: 'naip_tehdit_bitti',
+      priority: 165,
+      questionVariations: [
+        'Bir lord doğrudan senin koltuğunu istiyor: "Naiplik seçilmiş değil, atanmış — divan bunu yeniden oylayabilir." Arkasında iki daha var. Prensin gözleri sende — nasıl hareket edeceksin?',
+        'Sarayda fısıltılar: naipliğin meşruiyeti tartışılıyor. {lord_name}\'nin ardından gücü sen topladın, ama bazıları bunu hazmedemiyor. Bir muhalefet oluşuyor.',
+      ],
+      choices: [
+        Choice(
+          textVariations: ['Prensle açıkça konuş — naipliğini onaylattır'],
+          statEffects: {'liderlik': 1, 'sadakat': 1},
+          statLabel: 'Meşruiyet',
+          prestigeEffect: 20,
+          tensionEffect: -10,
+          setsFlag: 'naip_tehdit_bitti',
+          outcomeText: 'Prens divan önünde ayağa kalktı: "Naibim — ve bu değişmez." Muhalefet sustu. Meşruiyetin tasdik edildi.',
+        ),
+        Choice(
+          textVariations: ['Rakip lordu sustur — rüşvet ya da tehdit'],
+          statEffects: {'kurnazlik': 2},
+          statLabel: 'Bastır',
+          goldEffect: -400,
+          tensionEffect: 10,
+          setsFlag: 'naip_tehdit_bitti',
+          outcomeText: 'Lord sessizleşti. Nasıl susturduğunu kimse bilmiyor — ve bilmek istemiyor. Naipliğin güvende, ama bu yöntem iz bırakır.',
+        ),
+        Choice(
+          textVariations: ['Naiplikten vazgeç — gölgeden yönetmeye geç'],
+          statEffects: {'kurnazlik': 2, 'hirs': 1},
+          statLabel: 'Gölge Güç',
+          prestigeEffect: -15,
+          tensionEffect: -15,
+          setsFlag: 'naip_tehdit_bitti',
+          setsFlag2: 'naip_gizli_devam',
+          outcomeText: 'Resmi olarak naipliği bıraktın. Ama Prensin her kararı hâlâ senden geçiyor — sadece artık kimse görmüyor.',
         ),
       ],
     ),
@@ -1099,6 +1191,7 @@ List<GameEvent> buildFaz2Events() {
           statLabel: 'İkinci Eş',
           tensionEffect: 15,
           setsFlag: 'ikinci_es_mesele_bitti',
+          setsFlag2: 'ikinci_es_oldu',
           outcomeText: 'İkinci eşin saraya girdi. {wife_name}\'in bakışları değişti. Sessiz bir savaş başladı.',
         ),
         Choice(
@@ -1349,19 +1442,20 @@ List<GameEvent> buildFaz2Events() {
       baseAge: 38,
       phaseOnly: GamePhase.phase2,
       priority: 30,
-      forbiddenChosenLord: LordFaction.gonulcelenAhmet, // Kendi lordumuzu öldüremeyiz
+      forbiddenChosenLord: LordFaction.gonulcelenAhmet,
       requiresAliveLords: [LordFaction.gonulcelenAhmet],
+      enemyLordForEvent: LordFaction.gonulcelenAhmet,
       questionVariations: [
-        'Gönülçelen Ahmet sınırlarımızda zaafiyet yarattı. Onu ortadan kaldırmak için harika bir fırsat var.',
-        '{lord_name} kulağına fısıldandı: Ahmet\'in koruyucuları bu gece uyuyor. Fırsatı kaçırma.',
+        '{enemy_lord_name} sınırlarımızda zaafiyet yarattı. Onu ortadan kaldırmak için harika bir fırsat var.',
+        '{lord_name} kulağına fısıldandı: "{enemy_lord_name}\'nin koruyucuları bu gece uyuyor. Fırsatı kaçırma."',
       ],
       choices: [
         Choice(
-          textVariations: ['Ahmet\'in çadırına sız ve onu uykusunda öldür!'],
+          textVariations: ['{enemy_lord_name}\'nin çadırına sız ve onu uykusunda öldür!'],
           statEffects: {'kurnazlik': 3, 'vahset': 2},
           statLabel: 'Kurnaz/Vahşet',
           setsFlag: 'kill_lord_gonulcelenAhmet',
-          outcomeText: 'Gece karanlığında çadıra girdin. Ahmet uyurken gözlerini açmadı bile. Sabah "kalp krizi" dediler. Batı Kıyıları Prensliği başsız kaldı.',
+          outcomeText: 'Gece karanlığında çadıra girdin. {enemy_lord_name} uyurken gözlerini açmadı bile. Sabah "kalp krizi" dediler. {enemy_lord_name}\'nin toprakları başsız kaldı.',
         ),
         Choice(
           textVariations: ['Onunla bir anlaşma yap ve gizlice rüşvet al'],
@@ -1668,9 +1762,9 @@ List<GameEvent> buildFaz2Events() {
     GameEvent(
       id: 'p2_saray_zehir_baslangic',
       title: 'Saraydaki Zehir',
-      triggerAge: 33,
-      baseAge: 33,
-      phaseOnly: GamePhase.phase2,
+      triggerAge: 43,
+      baseAge: 43,
+      phaseOnly: GamePhase.phase3,
       priority: 110,
       requiresFlag: 'ic_kostebeği_var',
       questionVariations: [
@@ -2982,6 +3076,234 @@ List<GameEvent> buildFaz2Events() {
           setsFlag: 'kaza_krizi_kapandi',
           setsFlag2: 'taht_plani_ifsa',
           outcomeText: '{lord_name}\'e anlattın. Öfkesi donuk geldi. "Git" dedi. Şimdilik hayattasın — ama hizmetin bitti sayılır.',
+        ),
+      ],
+    ),
+
+    // =========================================================================
+    // YENİ: KRAL KATİLİ — ZEHİR BAŞARISI SONU
+    GameEvent(
+      id: 'p2_kral_katili_zehir_sonu',
+      title: 'Boş Taht',
+      triggerAge: 40,
+      baseAge: 40,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'lord_zehirlendi_gizli',
+      excludesFlag: 'kral_katili_sonu_bitti',
+      priority: 500,
+      questionVariations: [
+        '{lord_name} sabah vakti öldü. Saray "kalp durması" dedi. Sen biliyorsun. Herkes yas tutuyor — sen de tutuyorsun, içten değil ama görünürde. Şimdi boşluğu doldurmak için hareket vakti.',
+        'Cenaze töreninde {lord_name}\'in tabutu omuzlandı. Herkes ağlıyor gibi görünüyordu. Sen sadece düşünüyordun: Bu güç boşluğu kimin? Hızlı davranan alır. Ve sen hazırsın.',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            'Divana gir, lordun güvenilir adamı olarak yetkiyi öner al',
+            'Cenaze öncesi divan toplantısı çağır — geçici otorite talep et',
+          ],
+          statEffects: {'liderlik': 3, 'politik': 2},
+          statLabel: 'Otorite Ele Geçir',
+          prestigeEffect: 50,
+          goldEffect: 3000,
+          tensionEffect: 25,
+          setsFlag: 'kral_katili_sonu_bitti',
+          setsFlag2: 'kral_katili_iktidarda',
+          outcomeText: 'Divan salonuna girdiğinde omuzların geniş, sesin sakin. "Bir geçiş dönemi lazım. Ben buradayım." Kimse itiraz edemedi. Lordun koltuğu boş — ama senin gölgen onu örtüyor.',
+        ),
+        Choice(
+          textVariations: [
+            'Yeni lord adayını sen belirle — kuklayı seç',
+            'Güvenilir bir aptalı tahta çıkar, gerçek güç sende kalsın',
+          ],
+          statEffects: {'kurnazlik': 4, 'zalimlik': 2},
+          statLabel: 'Gölge Güç',
+          prestigeEffect: 20,
+          goldEffect: 5000,
+          tensionEffect: 15,
+          setsFlag: 'kral_katili_sonu_bitti',
+          setsFlag2: 'kral_katili_golgede',
+          outcomeText: 'Genç, deneyimsiz bir soylu isim belirlendi. Herkes onu kutladı. Sen arka odada gülümsüyordun — iplikler hâlâ senin elinde.',
+        ),
+        Choice(
+          textVariations: [
+            'Hiçbir şey yapma — izle, bekle, fırsatı koru',
+            'Kalabalıkta kaybol — kimse seni şüphelenemesin',
+          ],
+          statEffects: {'dayaniklilik': 1, 'kurnazlik': 1},
+          statLabel: 'Sessiz Kal',
+          prestigeEffect: -10,
+          tensionEffect: -10,
+          setsFlag: 'kral_katili_sonu_bitti',
+          outcomeText: 'Yas döneminde görünmez oldun. Doğru karar mıydı? Belki. Boşluk başkaları tarafından dolduruldu — ama senin elindeki sır hâlâ bir güç kaynağı.',
+        ),
+      ],
+    ),
+
+    // YENİ: KRAL KATİLİ — DİVAN SUÇLAMASI SONU
+    GameEvent(
+      id: 'p2_kral_katili_divan_sonu',
+      title: 'Divan Kararı',
+      triggerAge: 40,
+      baseAge: 40,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'divanda_suclama',
+      excludesFlag: 'kral_katili_sonu_bitti',
+      priority: 500,
+      questionVariations: [
+        'Divan üç gün boyunca toplandı. Suçlamalar sıralandı, savunmalar yapıldı. Dördüncü gün sabahı karar açıklandı: "{lord_name} görevden uzaklaştırıldı." Taht boş. Ve sen ortadasın.',
+        'Divanda hesap soruldu. {lord_name} suçlamaların ağırlığı altında çöktü — istifa etti, yoksa iktidarını kaybetti. Ama asıl mesele şimdi: yerine kim geçecek?',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            '"Bu geçiş sürecinde divana liderlik ederim" — öne çık',
+            'Divan başkanlığına talip ol',
+          ],
+          statEffects: {'liderlik': 3, 'politik': 3},
+          statLabel: 'Divan Lideri',
+          prestigeEffect: 60,
+          goldEffect: 2000,
+          tensionEffect: 30,
+          setsFlag: 'kral_katili_sonu_bitti',
+          setsFlag2: 'kral_katili_iktidarda',
+          outcomeText: '"Bu kriz döneminde güçlü eller lazım" dedin. Divan onayladı — çünkü sen zaten oradaydın, hazırdın ve ikna ediciydin. Tahtı değil, tahtın arkasındaki gücü aldın.',
+        ),
+        Choice(
+          textVariations: [
+            'Yeni lord seçimini yönlendir, tarafsız arabulucu rolü oyna',
+            'Krize çözüm sun, güvenilir adam ol',
+          ],
+          statEffects: {'politik': 2, 'ikna': 3},
+          statLabel: 'Arabulucu',
+          prestigeEffect: 35,
+          goldEffect: 3500,
+          tensionEffect: 10,
+          setsFlag: 'kral_katili_sonu_bitti',
+          outcomeText: 'Tarafsız göründün ama sonucu sen belirledin. Yeni lord seçildi — senin önerdiğin. Herkes sana minnettar. Kimse ne kadar çok şey borçlu olduğunu hesaplamıyor henüz.',
+        ),
+        Choice(
+          textVariations: [
+            'Kargaşadan kaç — uzak bir kalede sakın',
+            'Bu yangından uzak dur, köze değme',
+          ],
+          statEffects: {'kurnazlik': 2},
+          statLabel: 'Kaç',
+          goldEffect: 1000,
+          tensionEffect: -20,
+          prestigeEffect: -20,
+          setsFlag: 'kral_katili_sonu_bitti',
+          outcomeText: 'Şehri terk ettin. Uzaktan şöleni izledin. Güvenli — ama fırsatı kaçırdın. Bir daha böyle bir boşluk açılmayabilir.',
+        ),
+      ],
+    ),
+
+    // YENİ: KAÇAN PRENS GERİ DÖNDÜ
+    GameEvent(
+      id: 'p2_kacak_prens_donusu',
+      title: 'Sürgünden Gelen',
+      triggerAge: 40,
+      baseAge: 40,
+      phaseOnly: GamePhase.phase2,
+      requiresFlag: 'prens_kacti',
+      excludesFlag: 'prens_meselesi_kapandi',
+      priority: 350,
+      questionVariations: [
+        'Kaçırdığın prens iki yıl sessiz kaldı. Bugün elçi geldi — "Prens sınırda, iki yüz paralı askerle. Ya tahtı ya savaş." Gözlerinde vahşi bir azim var.',
+        'Saray kapısında bir adam duruyordu. Kirli ama dik. Tanıdın — prens. Yanında az sayıda ama sert gözlü asker. "Bana yaptığın şeyi hatırlıyorum" dedi. "Ama aynı zamanda kurtardığını da."',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            'Onu destekle — eski borç ödensin, taht ona',
+            'Naipliğini bitir, prensi tahta çıkar',
+          ],
+          statEffects: {'onur': 3, 'sadakat': 2},
+          statLabel: 'Onurlu Dönüş',
+          prestigeEffect: 40,
+          tensionEffect: -20,
+          setsFlag: 'prens_meselesi_kapandi',
+          setsFlag2: 'prens_tahta_cikti',
+          outcomeText: 'Törende onun yanında durdun. Taç giydiğinde sana döndü: "Sen olmasan bu taht yoktu." Lordlar bunu gördü. İsmini duymayanlar kalmadı.',
+        ),
+        Choice(
+          textVariations: [
+            'Reddet — taht boş değil, sen varsın',
+            '"Bu taht için paralı asker yetmez"',
+          ],
+          statEffects: {'hirs': 3, 'liderlik': 2},
+          statLabel: 'Karşı Dur',
+          tensionEffect: 40,
+          prestigeEffect: -15,
+          setsFlag: 'prens_meselesi_kapandi',
+          setsFlag2: 'prens_reddedildi',
+          outcomeText: 'Prens iki gün bekledi. Geri döndü. Daha kötüsü: gitmedi. Sınırda kamp kurdu. Bu topraklar ikiye bölündü — sen mi kazanırsın, o mu?',
+        ),
+        Choice(
+          textVariations: [
+            'Gizlice müzakere et — paylaşım teklif et',
+            '"İki taraf da kazanabilir" — masaya otur',
+          ],
+          statEffects: {'kurnazlik': 3, 'ikna': 2},
+          statLabel: 'Gizli Anlaşma',
+          goldEffect: -1500,
+          tensionEffect: 10,
+          setsFlag: 'prens_meselesi_kapandi',
+          outcomeText: 'Gece karanlığında buluştunuz. Şartlar yazıldı — mühürlendi. Prens "nominal" bir unvan aldı. Sen gerçek gücü korudun. İkisi de sessiz kalmayı seçti.',
+        ),
+      ],
+    ),
+
+    // YENİ: NAİP GİZLİ DEVAM — GÖLGE YÖNETİM
+    GameEvent(
+      id: 'p2_gizli_naip_golgesi',
+      title: 'Gölgenin Tahtı',
+      triggerAge: 41,
+      baseAge: 41,
+      requiresFlag: 'naip_gizli_devam',
+      excludesFlag: 'gizli_naip_kapandi',
+      priority: 300,
+      questionVariations: [
+        'Prens tahtta, sen koridorda. Divan kararları senin ağzından çıkıyor, onun imzasıyla ilan ediliyor. Aylardır böyle. Ama bir danışman fark etti — gözleri çok keskin. Ne yapacaksın?',
+        'Gölge naiplik kusursuz işliyor. Halk prensi seviyor, ama saraydaki gerçeği herkes biliyor: kararlar odanından çıkıyor. Bu denge ne kadar sürer?',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            'Fark eden danışmanı sustur — kalıcı olarak',
+            'Tehlikeyi bertaraf et',
+          ],
+          statEffects: {'zalimlik': 3, 'kurnazlik': 2},
+          statLabel: 'Susturmak',
+          tensionEffect: 15,
+          setsFlag: 'gizli_naip_kapandi',
+          setsFlag2: 'danisman_susturuldu',
+          outcomeText: 'Danışman bir hafta sonra ata binerken düştü. "Kaza" dediler. Gölge yönetim devam etti — ama kalbinde bir ağırlık vardı. Kaçıncısıydı bu?',
+        ),
+        Choice(
+          textVariations: [
+            'Danışmanı satın al — sırrı paylaş, onu ortak yap',
+            'Tehlikeyi dosta çevir',
+          ],
+          statEffects: {'kurnazlik': 3, 'politik': 2},
+          statLabel: 'Ortak Et',
+          goldEffect: -2000,
+          tensionEffect: 5,
+          setsFlag: 'gizli_naip_kapandi',
+          setsFlag2: 'gizli_ag_genisledi',
+          outcomeText: 'Danışman dinledi. Sessizce güldü. "Ben de zaten biliyordum" dedi. Gölge ağ büyüdü — artık bir ortağın var. Bu güç mü yoksa zayıflık mı, zamanla anlayacaksın.',
+        ),
+        Choice(
+          textVariations: [
+            'Gölgeden çık — açık liderliği üstlen',
+            'Maskeni düşür, gerçek gücünü ilan et',
+          ],
+          statEffects: {'liderlik': 4, 'hirs': 2},
+          statLabel: 'Gün Yüzüne Çık',
+          prestigeEffect: 30,
+          tensionEffect: 35,
+          setsFlag: 'gizli_naip_kapandi',
+          setsFlag2: 'naip_aciga_cikti',
+          outcomeText: 'Divan salonuna girdin — bu sefer prens koltuğunun yanında değil, karşısında. "Bu toprakları ben yönetiyorum" dedin. Sessizlik. Sonra bir alkış. Prens solgunlaştı. Savaş başlamıştı.',
         ),
       ],
     ),

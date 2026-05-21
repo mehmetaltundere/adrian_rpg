@@ -211,6 +211,9 @@ class GameFlags {
     alliances.clear(); alliances.addAll(source.alliances);
     aktifZincirAsama = source.aktifZincirAsama;
     sessionWifeName = source.sessionWifeName;
+    unvan = source.unvan;
+    kingdomName = source.kingdomName;
+    kingdomArma = source.kingdomArma;
     _flags.clear(); _flags.addAll(source._flags);
   }
 }

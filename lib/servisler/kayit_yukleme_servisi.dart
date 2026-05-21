@@ -62,6 +62,8 @@ class SaveLoadService {
   }
 
   static void _copyPlayerStats(Player source, Player target) {
+    target.name = source.name;
+    target.avatarPath = source.avatarPath;
     target.age = source.age;
     target.guc = source.guc;
     target.yigitlik = source.yigitlik;
@@ -77,7 +79,6 @@ class SaveLoadService {
     target.politik = source.politik;
     target.ikna = source.ikna;
     target.kaos = source.kaos;
-    target.prestige = source.prestige;
     target.overrideRutbe = source.overrideRutbe;
   }
 

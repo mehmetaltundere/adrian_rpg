@@ -188,12 +188,18 @@ class GameManager {
     final arenaEvents = rawEvents.where((e) => e.id.startsWith('pre_finale_arena')).toList();
     final pool = rawEvents.where((e) => !e.id.startsWith('pre_finale_arena')).toList();
 
-    // Yaş slotlarını karıştır: pool'daki her event farklı bir yaş alır
-    final ageSlots = [7, 9, 11, 12, 13, 15, 16, 17, 18, 19];
-    ageSlots.shuffle(_rng);
-
     // Pool'u karıştır (farklı sıra)
     final shuffledPool = List<GameEvent>.from(pool)..shuffle(_rng);
+
+    // Yaş slotlarını dinamik oluştur: temel set + boşluklar doldurulur (pool büyüklüğüne göre)
+    final ageSlots = <int>[7, 9, 11, 12, 13, 15, 16, 17, 18, 19];
+    if (shuffledPool.length > ageSlots.length) {
+      final used = ageSlots.toSet();
+      for (int a = 7; a <= 19 && ageSlots.length < shuffledPool.length; a++) {
+        if (used.add(a)) ageSlots.add(a);
+      }
+    }
+    ageSlots.shuffle(_rng);
 
     // Her event'e yeni yaş ata (sadece temsil; gerçek yaş player.age'den okunur)
     final reassigned = <GameEvent>[];
@@ -326,7 +332,7 @@ class GameManager {
 
   // ── GETTERS ─────────────────────────────────────────────────────────────
   bool get isFinished => _events.isEmpty || _currentIndex >= _events.length;
-  bool get isFinale   => flags.phase == GamePhase.prefinale && _currentIndex >= _events.length - 1;
+  bool get isFinale   => flags.phase == GamePhase.prefinale && _events.isNotEmpty && _currentIndex >= _events.length - 1;
   bool get isArena    => flags.phase == GamePhase.prefinale &&
                          _currentIndex == _events.length - 1 &&
                          currentEvent.id.startsWith('pre_finale_arena');
@@ -405,7 +411,8 @@ class GameManager {
       flags.gold += choice.goldEffect;
       flags.tension += choice.tensionEffect;
     } else {
-      flags.tension += (choice.tensionEffect * 2);
+      // On failure: positive tensionEffect is doubled (penalty); negative is zeroed (no reward)
+      flags.tension += choice.tensionEffect > 0 ? choice.tensionEffect * 2 : 0;
     }
 
     // Post-finale'de yaşı regrese etmemek için sadece pre-finale'de triggerAge'e kilitle
@@ -462,7 +469,11 @@ class GameManager {
         if (flags.wives.isNotEmpty) flags.set('es_kralic');
       } else if (flagToSet == 'veliaht_buyuk') {
         final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
-        if (living.isNotEmpty) flags.veliahtId = living.first.id;
+        if (living.isNotEmpty) {
+          flags.veliahtId = living.first.id;
+        } else {
+          flags.clear(flagToSet);
+        }
       } else if (flagToSet == 'veliaht_yetenekli') {
         final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
         if (living.isNotEmpty) {
@@ -471,10 +482,16 @@ class GameManager {
             final tB = b.statlar.values.fold(0, (s, v) => s + v);
             return tA >= tB ? a : b;
           }).id;
+        } else {
+          flags.clear(flagToSet);
         }
       } else if (flagToSet == 'veliaht_kucuk') {
         final living = flags.children.where((c) => c.hayatta && !c.gizli).toList();
-        if (living.length >= 2) flags.veliahtId = living.last.id;
+        if (living.length >= 2) {
+          flags.veliahtId = living.last.id;
+        } else {
+          flags.clear(flagToSet);
+        }
       } else if (flagToSet.startsWith('kill_lord_')) {
         final lordName = flagToSet.replaceFirst('kill_lord_', '');
         for (var lord in LordFaction.values) {
@@ -485,7 +502,11 @@ class GameManager {
       }
     }
     
-    if (!lastChoiceFailed && choice.clearsFlag != null) flags.clear(choice.clearsFlag!);
+    if (choice.clearsFlag != null) {
+      if (!lastChoiceFailed || choice.clearsFlag!.startsWith('chain_')) {
+        flags.clear(choice.clearsFlag!);
+      }
+    }
 
     // setsFlag2 — yardımcı flag (chain_ mantığı uygulanmaz)
     if (choice.setsFlag2 != null) {
@@ -500,7 +521,7 @@ class GameManager {
     }
 
     // Taht Krizi: bağlı olunan lord öldü — state'e yansıt
-    if (event.id == 'p2_taht_krizi_baslangic' && flags.chosenLord != null) {
+    if (event.id == 'p2_taht_krizi_baslangic' && flags.chosenLord != null && flagToSet == 'chain_throne_crisis') {
       _killLord(flags.chosenLord!, 'taht krizi');
     }
 
@@ -513,8 +534,10 @@ class GameManager {
       if (flags.activeChain == chainToClear) flags.activeChain = null;
     }
 
-    // Event tamamlandı (Eğer generic değilse)
-    if (!event.id.startsWith('generic_')) {
+    // Generic eventler: yan etkisi (prestij/altın/gerilim) varsa tamamlandı say, saf anlatılar tekrarlanabilir
+    final hasSideEffects = event.choices.any((c) =>
+        c.statEffects.isNotEmpty || c.prestigeEffect != 0 || c.goldEffect != 0 || c.tensionEffect != 0);
+    if (!event.id.startsWith('generic_') || hasSideEffects) {
       _completedIds.add(event.id);
     }
 
@@ -550,7 +573,7 @@ class GameManager {
   // Dominant statlara göre şöhret unvanını hesapla
   void _updateUnvan() {
     if (flags.phase == GamePhase.prefinale) return;
-    final stats = player.statMap;
+    final stats = player.rawStats;
     if (stats.values.every((v) => v == 0)) return;
 
     // Her lord'un stat grubundaki toplam puanı hesapla
@@ -604,6 +627,7 @@ class GameManager {
 
   void _generateChild() {
     if (flags.wives.isEmpty) return;
+    if (flags.children.length >= 10) return;
     final mother = flags.wives.last;
     
     final name = _pick(_cocukIsimleriGeneric);
@@ -611,7 +635,7 @@ class GameManager {
     // Miras Stat Hesaplaması (Miras Sistemi)
     // child.stat = mother.stat * 0.4 + player.stat * 0.35 + random(25%)
     final childStats = <String, int>{};
-    for (var entry in player.statMap.entries) {
+    for (var entry in player.rawStats.entries) {
       final motherStat = _getMotherStat(mother, entry.key);
       final playerStat = entry.value;
       
@@ -632,10 +656,16 @@ class GameManager {
   }
 
   int _getMotherStat(Wife mother, String statKey) {
-    // Anne zekası ve hırsı bazı statları etkiler, diğerleri ortalama
-    if (statKey == 'kurnazlik' || statKey == 'politik' || statKey == 'ikna') return mother.zeka;
-    if (statKey == 'hirs' || statKey == 'zalimlik') return mother.hirs;
-    return 40; // Ortalama diğer statlar
+    switch (statKey) {
+      case 'kurnazlik': case 'politik': case 'ikna':
+        return mother.zeka;
+      case 'hirs': case 'zalimlik': case 'acimasizlik':
+        return mother.hirs;
+      case 'onur': case 'sadakat': case 'liderlik':
+        return mother.sadakat;
+      default: // guc, yigitlik, vahset, dayaniklilik, kaos
+        return (mother.zeka + mother.sadakat) ~/ 2;
+    }
   }
 
   // ── DÜNYA DURUMU TURU ────────────────────────────────────────────────────
@@ -659,7 +689,7 @@ class GameManager {
     flags.deadLords.add(lord);
     // WorldEngine'e senkronize et
     try {
-      worldEngine!.factions.firstWhere((f) => f.id == lord).isAlive = false;
+      worldEngine?.factions.firstWhere((f) => f.id == lord).isAlive = false;
     } catch (_) {}
     flags.activeWars.removeWhere((k, _) => k.contains(lord.name));
     flags.alliances.removeWhere((k) => k.contains(lord.name));
@@ -818,7 +848,7 @@ class GameManager {
     player.dayaniklilik = 0; player.onur = 0; player.vahset = 0;
     player.liderlik = 0; player.sadakat = 0; player.zalimlik = 0;
     player.acimasizlik = 0; player.hirs = 0; player.politik = 0;
-    player.ikna = 0; player.kaos = 0; player.prestige = 0;
+    player.ikna = 0; player.kaos = 0;
     player.age = 7;
     player.overrideRutbe = null;
     

@@ -112,7 +112,6 @@ class EventFlowNotifier extends Notifier<EventFlowState> {
             final trigger = worldEngine.triggers.removeAt(0);
             dynamicEvent = DynamicEventFactory.build(trigger, gm);
           }
-          worldEngine.triggers.clear();
           if (dynamicEvent != null) {
             _lastDynamicAge = age;
             return EventFlowState(
@@ -192,6 +191,7 @@ class EventFlowNotifier extends Notifier<EventFlowState> {
       _gm.player.age++;
       _gm.currentYear++;
       _gm.refreshPoolAfterLoad();
+      SaveLoadService.saveGame(_gm);
       state = state.copyWith(isLocked: false, lastOutcomeText: 'Zaman yavaşça akıyor.');
       return;
     }

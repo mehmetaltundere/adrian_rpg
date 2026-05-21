@@ -606,7 +606,7 @@ List<GameEvent> buildFaz3Events() {
         ),
         Choice(
           textVariations: ['Klana şans ver: haraç teklifi sun, reddederlerse savaş', 'Müzakere dene, olmadı ezcümle başlarsın'],
-          statEffects: {'onur': 2, 'onur': 1},
+          statEffects: {'onur': 1, 'dayaniklilik': 1},
           statLabel: 'Onurlu',
           prestigeEffect: -5,
           outcomeText: 'Klan kabul etti. Musakkaan "Zayıfsın" dedi ama savaş olmadan mesele kapandı.',
@@ -681,7 +681,7 @@ List<GameEvent> buildFaz3Events() {
         ),
         Choice(
           textVariations: ['Düşmanla müzakere et, şerefli teslim ol', 'Kan dökmeden çekil'],
-          statEffects: {'onur': -2, 'onur': 1},
+          statEffects: {'onur': -2},
           statLabel: 'Teslim',
           prestigeEffect: -25,
           outcomeText: 'Askerler hayatta ama şeref yerde. Osmaniye seni uzun süre çağırmadı.',
@@ -874,7 +874,8 @@ List<GameEvent> buildFaz3Events() {
           statEffects: {'politik': 2, 'liderlik': 1},
           statLabel: 'Toprak Yönetimi',
           goldEffect: 1000,
-          outcomeText: 'Yeni toprakların bir köşesine atandın. Gelir akıyor, sorumluluk da.',
+          setsFlag2: 'savas_bitis_muzakere',
+          outcomeText: 'Yeni toprakların bir köşesine atandın. Barış müzakerelerinde aktif rol oynadın — yenilen lordun ailesi şartları kabul etti.',
         ),
         Choice(
           textVariations: ['Zaferden pay almak yerine bir sonraki savaş için hazırlan', 'Alçakgönüllü kal, güçlen'],
@@ -1262,7 +1263,7 @@ List<GameEvent> buildFaz3Events() {
             'Emri reddet — bu masumları yakmaktır',
             'Mehmet\'e karşı gel',
           ],
-          statEffects: {'onur': 2, 'onur': 1},
+          statEffects: {'onur': 2},
           statLabel: 'Merhamet/Onur',
           prestigeEffect: -20,
           tensionEffect: 15,
@@ -1312,7 +1313,7 @@ List<GameEvent> buildFaz3Events() {
             'Lordu uyar ve kaçmasına izin ver',
             'Emri reddet, lordun kaçışına göz yum',
           ],
-          statEffects: {'onur': 1, 'onur': 1},
+          statEffects: {'onur': 1},
           statLabel: 'Onur/Merhamet',
           prestigeEffect: -20,
           outcomeText: 'Lord kaçtı. Yiğit Kral Katili duyduğunda yüzü dondu. Uzun süre sana bakmadı.',
@@ -1472,7 +1473,7 @@ List<GameEvent> buildFaz3Events() {
       title: 'Lordsuz Gün',
       triggerAge: 26,
       baseAge: 26,
-      chainGroup: 'chain_lordsuz',
+      chainGroup: 'lordsuz',
       requiresFlag: 'lordsuz_kaldı',
       priority: 100,
       questionVariations: [
@@ -2194,6 +2195,62 @@ List<GameEvent> buildFaz3Events() {
           tensionEffect: 15,
           prestigeEffect: -5,
           outcomeText: 'Adam kapıdan çıkarken tek bir şey söyledi: "Hatırlarım." Kral Katili\'nin ne düşüneceği belli değil. Ama mesajın aldı.',
+        ),
+      ],
+    ),
+
+    // =========================================================================
+    // YENİ: GİZLİ EVLAT — YILLAR SONRA KAPIDA
+    GameEvent(
+      id: 'p3_gizli_evlat_kapisi',
+      title: 'Kapıdaki Yabancı',
+      triggerAge: 50,
+      baseAge: 50,
+      phaseOnly: GamePhase.phase3,
+      requiresFlag: 'gizli_evlat',
+      excludesFlag: 'gizli_evlat_kapandi',
+      priority: 300,
+      questionVariations: [
+        'Saray kapısında genç bir adam duruyordu. Muhafız seni çağırdı. Adamı görünce için ürperdi — o bakışlar, o çene. Seninki. "Senden bir şey istemeye geldim" dedi. "Unvan. Ve tanınmak." Yıllar önce gizlediğin sır yürüyerek içeri girdi.',
+        'Mektup sızıntıyla geldi. "Oğlunuzu görüşmeye davet ediyorum" yazıyordu. İmza: annesi. Gizli çocuk artık yetişkin — ve talepleri var. Ne bildiğini bilemiyorsun. Ne istediğini ise çok iyi anlıyorsun.',
+      ],
+      choices: [
+        Choice(
+          textVariations: [
+            'Onu tanı — meşru sayılsın, unvan ver',
+            'Evladım diyebilmek için yıllarca bekledim',
+          ],
+          statEffects: {'onur': 2, 'liderlik': 1},
+          statLabel: 'Tanı',
+          prestigeEffect: -15,
+          tensionEffect: 20,
+          setsFlag: 'gizli_evlat_kapandi',
+          setsFlag2: 'gizli_evlat_taninidi',
+          outcomeText: 'Onu yanına aldın. Meşru oğul ilan edildi. {wife_name} bunu duyunca üç gün odadan çıkmadı. Saray ikiye bölündü — ama en azından sır artık sır değildi. Bir yük kalktı. Yerine başkası geldi.',
+        ),
+        Choice(
+          textVariations: [
+            'İnkâr et — "Bu adam kimdir bilmiyorum"',
+            'Baskı yap, onu sus ya da git',
+          ],
+          statEffects: {'zalimlik': 2, 'kurnazlik': 2},
+          statLabel: 'İnkar',
+          goldEffect: -1000,
+          tensionEffect: 10,
+          setsFlag: 'gizli_evlat_kapandi',
+          outcomeText: 'Adam gitmedi. Ama para aldı — ve sustu. Geçici. Sırlar satılır, ama bir kez değil, defalarca. Bir dahaki istediğinde daha fazla isteyecek.',
+        ),
+        Choice(
+          textVariations: [
+            'Onu gizlice kabul et — unvan değil, güç ver',
+            'Sırrını paylaş, onu silah yap',
+          ],
+          statEffects: {'kurnazlik': 3, 'hirs': 1},
+          statLabel: 'Gizli Koz',
+          tensionEffect: 5,
+          setsFlag: 'gizli_evlat_kapandi',
+          setsFlag2: 'gizli_evlat_silah',
+          outcomeText: 'Gece buluştunuz. "Unvan istemiyorum" dedin. "Senden bir şey isteyeceğim zaman geldiğinde, burada olacaksın." O anladı. Kan çeker, bu böyledir. Yeni bir piyonun var — saçları bile sana benziyor.',
         ),
       ],
     ),

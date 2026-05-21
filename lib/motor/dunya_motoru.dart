@@ -21,6 +21,7 @@ class WorldEngine implements ITickable {
   final List<String> newsQueue = [];
   final List<WorldTrigger> triggers = [];
   final _lineageManager = LineageManager();
+  final Set<LordFaction> _powerfulNotified = {}; // tracks threshold-80 trigger to avoid repeat-fire
 
   WorldEngine._({required this.factions});
 
@@ -93,7 +94,7 @@ class WorldEngine implements ITickable {
     _checkDeaths();
 
     // 5. Soy ağacı: büyüme, doğum, mirasçı geçişi
-    _lineageManager.tick(living, currentYear, eventLog, _rng);
+    _lineageManager.tick(living, currentYear, eventLog, _rng, newsQueue: newsQueue, triggers: triggers);
 
     // 6. Dünya gerginliği güncelleme
     _updateTension();
@@ -148,6 +149,7 @@ class WorldEngine implements ITickable {
       case DiplomaticAction.demandTribute:
         // Ortak dost haraç ilanını da engeller
         if (a.hasCommonAlly(b)) return;
+        if (!a.neighbors.contains(b.id)) return;
 
         if (!a.isAtWar(b.id) && b.wealth >= 50) {
           b.wealth -= 50;
@@ -267,13 +269,17 @@ class WorldEngine implements ITickable {
     final warCount = livingFactions.where((f) => f.isAtWarWith.isNotEmpty).length ~/ 2;
     worldTension = (worldTension + warCount * 2 - 1).clamp(0, 100);
 
-    // Güçlü lord trigger: askeri güç 80+ eşiğini bu tur geçtiyse
+    // Güçlü lord trigger: 80 eşiğini ilk kez geçince tetiklenir; düşünce sıfırlanır
     for (final f in livingFactions) {
-      if (f.militaryPower >= 80 && (f.militaryPower - 3) < 80) {
-        triggers.add(WorldTrigger(type: 'lord_powerful', primary: f.id));
-        final msg = '💪 ${f.id.kingdomTitle} kıtanın en güçlü krallığı hâline geldi!';
-        eventLog.add(msg);
-        newsQueue.add(msg);
+      if (f.militaryPower >= 80) {
+        if (_powerfulNotified.add(f.id)) {
+          triggers.add(WorldTrigger(type: 'lord_powerful', primary: f.id));
+          final msg = '💪 ${f.id.kingdomTitle} kıtanın en güçlü krallığı hâline geldi!';
+          eventLog.add(msg);
+          newsQueue.add(msg);
+        }
+      } else {
+        _powerfulNotified.remove(f.id); // Eşiğin altına düşerse sıfırla (tekrar ateşlenebilir)
       }
     }
   }
@@ -291,10 +297,7 @@ class WorldEngine implements ITickable {
     worldTension = json['worldTension'] ?? 0;
     currentYear = json['currentYear'] ?? 33;
     
-    if (json['newsQueue'] != null) {
-      newsQueue.clear();
-      newsQueue.addAll((json['newsQueue'] as List).cast<String>());
-    }
+    newsQueue.clear(); // Eski haberler yükleme sonrasında gösterilmez
 
     if (json['factions'] != null) {
       final List factionDatas = json['factions'];
