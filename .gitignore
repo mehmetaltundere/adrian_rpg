@@ -48,3 +48,9 @@ nyp resimler/
 # Large video files
 **/*.mp4
 
+# Platform klasörlerini yoksay (IDE'de değişiklik görünmemesi için)
+android/
+ios/
+macos/
+linux/
+windows/
