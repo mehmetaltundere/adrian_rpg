@@ -1,6 +1,9 @@
 import 'dart:math';
 import 'dunya_kosulu.dart';
 
+/// [Choice] sınıfı, oyuncunun olaylarda (event) karşılaştığı bir seçeneği (şıkkı) temsil eder.
+/// Bu sınıf sayesinde her seçeneğin stat gereksinimleri, vereceği ödül/cezalar,
+/// dünya motoruna (WorldEngine) olan etkileri ve ölüm sebepleri nesneleştirilir (OOP).
 class Choice {
   final List<String> textVariations;
   final Map<String, int> statEffects;

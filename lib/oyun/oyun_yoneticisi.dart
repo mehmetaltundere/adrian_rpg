@@ -12,6 +12,7 @@ import '../servisler/ses_servisi.dart';
 import '../servisler/kayit_yukleme_servisi.dart';
 import '../motor/dunya_motoru.dart';
 
+/// Oyunun ana akışını, zamanını, olaylarını ve dünya durumunu yöneten temel oyun motoru sınıfı.
 class GameManager {
   final Player player = Player();
   final GameFlags flags = GameFlags();
@@ -98,6 +99,8 @@ class GameManager {
 
   String _pick(List<String> pool) => pool[_rng.nextInt(pool.length)];
 
+  /// Metinlerdeki {isim}, {kral_adi} gibi dinamik tagleri (etiketleri) 
+  /// oyunun anlık durumuyla (GameFlags) değiştirir.
   String _resolve(String text, {GameEvent? event}) {
     String res = text
         .replaceAll('{dost}',    _dost)
@@ -175,6 +178,7 @@ class GameManager {
     return res;
   }
 
+  /// Metinlerdeki {dost}, {kral_ismi} gibi değişkenleri gerçek isimlerle değiştirir.
   /// outcomeText gibi dış metinleri çözümlemek için public API
   String resolveText(String text, {GameEvent? event}) => _resolve(text, event: event);
 
@@ -225,6 +229,9 @@ class GameManager {
   }
 
   // ── POST-FİNALE: lord seçildikten sonra havuz oluştur ───────────────────
+  /// Lord seçimi yapıldıktan sonraki ilk aşamayı başlatır ve yeni olay havuzunu oluşturur.
+  /// Hikayenin ilk bölümü (pre-finale) bittikten sonra,
+  /// oyunu sonsuz döngü (post-finale) aşamasına geçirir.
   void beginPostFinale() {
     flags.phase = GamePhase.phase1;
     flags.gold += 500; // Şövalyelik altını
@@ -384,6 +391,9 @@ class GameManager {
 
   bool lastChoiceFailed = false;
 
+  /// Oyuncunun yaptığı seçimi işler, yetenek veya altın güncellemelerini yapar ve sonraki olaya geçer.
+  /// Oyuncunun seçtiği şıkkı (Choice) işler. Oyuncunun yeteneklerini (statlar) günceller,
+  /// gerekli bayrakları (flags) açar ve Dünya Motorunun bir tur dönmesini (worldTick) sağlar.
   void processChoice(int choiceIndex) {
     if (newsQueue.isNotEmpty) {
       newsQueue.removeAt(0);
@@ -596,6 +606,7 @@ class GameManager {
     };
   }
 
+  /// Oyuncuya rastgele istatistiklere (zeka, sadakat) sahip yeni bir eş (Wife) nesnesi üretir.
   void _generateWife(GameEvent event) {
     final faction = flags.chosenLord;
     final namePool = (faction != null && _lordWifeNames.containsKey(faction))
@@ -625,6 +636,8 @@ class GameManager {
     flags.sessionWifeName = wife.isim; // Template çözümü için
   }
 
+  /// Anne ve babanın (oyuncunun) genetik özelliklerine (statlarına) bağlı olarak
+  /// yeni bir çocuk (Child) nesnesi üretip aileye ekler.
   void _generateChild() {
     if (flags.wives.isEmpty) return;
     if (flags.children.length >= 10) return;
@@ -684,6 +697,8 @@ class GameManager {
       .where((l) => !flags.deadLords.contains(l))
       .toList();
 
+  /// Bir lordu öldürür. O lordun katıldığı tüm aktif savaşları sonlandırır
+  /// ve dünya haberlerine (worldNews) lordun ölümünü düşer.
   void _killLord(LordFaction lord, String sebep) {
     if (flags.deadLords.contains(lord)) return;
     flags.deadLords.add(lord);
@@ -817,6 +832,8 @@ class GameManager {
     }
   }
 
+  /// Oyunun yapay zekasının çalıştığı yer. Her olaydan (event) sonra arka planda diğer lordların
+  /// kendi aralarında savaş açmasını veya barış yapmasını hesaplar.
   void _worldTick() {
     // 1. Geçici dünya flaglarını sıfırla
     flags.allFlags.removeWhere((f) => f.startsWith('world_'));
@@ -843,6 +860,7 @@ class GameManager {
     _setTransientWorldFlags();
   }
 
+  /// Oyuncu öldüğünde veya baştan başlamak istediğinde tüm verileri ve statları sıfırlar.
   void resetGame() {
     player.guc = 0; player.yigitlik = 0; player.kurnazlik = 0;
     player.dayaniklilik = 0; player.onur = 0; player.vahset = 0;

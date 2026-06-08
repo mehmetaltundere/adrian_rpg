@@ -4,6 +4,9 @@ import '../oyun/oyun_yoneticisi.dart';
 import '../modeller/oyuncu.dart';
 import '../modeller/oyun_bayraklari.dart';
 
+/// [SaveLoadService] sınıfı, RAM'deki aktif oyun verisini (GameManager) JSON'a
+/// dönüştürerek telefonun/bilgisayarın kalıcı hafızasına (SharedPreferences) yazar (Serialization).
+/// Aynı şekilde diskten okuduğu veriyi canlı OOP nesnelerine dönüştürür (Deserialization).
 class SaveLoadService {
   static const String _saveKey = 'adrian_rpg_save_v1';
 

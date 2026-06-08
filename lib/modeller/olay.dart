@@ -4,6 +4,8 @@ import 'lord_hanedanligi.dart';
 import 'oyun_bayraklari.dart';
 import 'dunya_kosulu.dart';
 
+/// Oyunda karşılaşılan hikaye ve kriz olaylarını temsil eden temel sınıf.
+/// Olayların gerçekleşme şartlarını (yaş, hanedanlık, gerilim vb.) ve seçeneklerini içerir.
 class GameEvent {
   final String id;
   final int triggerAge; 
@@ -63,6 +65,7 @@ class GameEvent {
     this.worldConditions,
   });
 
+  /// Eğer olayda birden fazla metin varyasyonu varsa, onlardan rastgele birisini seçip döndürür.
   String randomQuestion() {
     if (questionVariations.isEmpty) return 'Kader seni bir sınava sürüklüyor...';
     return questionVariations[Random().nextInt(questionVariations.length)];

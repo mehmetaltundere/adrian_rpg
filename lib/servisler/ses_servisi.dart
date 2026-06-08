@@ -2,6 +2,9 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
 
+/// [AudioService] sınıfı, Singleton tasarım şablonunu (Design Pattern) kullanır.
+/// Oyun boyunca hafızada (RAM) sadece 1 tane üretilir. Amacı tüm ekranlardan
+/// arkaplan müziğine (BGM) ve ses efektlerine (SFX) müdahale edebilmektir.
 class AudioService {
   static final AudioService _instance = AudioService._internal();
   factory AudioService() => _instance;

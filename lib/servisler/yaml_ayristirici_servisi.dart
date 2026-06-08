@@ -7,6 +7,9 @@ import '../modeller/lord_hanedanligi.dart';
 import '../modeller/dunya_kosulu.dart';
 import '../motor/dunya_motoru.dart';
 
+/// [YamlParserService] sınıfı, oyunun senaryosunu içeren metin (YAML) dosyalarını okuyarak
+/// bunları oyun içinde kullanılabilir [GameEvent] (Olay) ve [Choice] (Seçenek) nesnelerine
+/// dönüştürür (Deserialization). Böylece kod ile senaryo birbirinden ayrılmış olur.
 class YamlParserService {
   // ─────────────────────────────────────────────
   // YAML YÜKLEME & PARSE

@@ -4,6 +4,7 @@ import 'aile.dart';
 enum GamePhase {
  prefinale, finale, phase1, phase2, phase3 }
 
+/// Oyundaki genel durumu, aşamaları, hanedanlıkları, eşleri, çocukları ve siyasi olayları takip eden ana durum sınıfı.
 class GameFlags {
   GameFlags();
   LordFaction? chosenLord;
@@ -46,6 +47,7 @@ class GameFlags {
   void clear(String flag) => _flags.remove(flag);
   Set<String> get allFlags => _flags;
 
+  /// Tüm oyun verilerini, değişkenlerini ve ilişkileri tamamen sıfırlar. (Yeni oyun için kullanılır)
   void clearAll() {
     _flags.clear();
     wives.clear();
@@ -66,6 +68,7 @@ class GameFlags {
     kingdomArma = null;
   }
 
+  /// Ailenin veya tahtın varisini döndürür. Varis belirtilmemişse en yetenekli çocuğu otomatik seçer.
   // Veliaht getter — veliahtId varsa o çocuk, yoksa en yüksek statlı canlı çocuk
   Child? get heir {
     final living = children.where((c) => c.hayatta && !c.gizli).toList();
@@ -187,6 +190,7 @@ class GameFlags {
     return gf;
   }
 
+  /// Kayıtlı bir oyun durumundan (başka bir GameFlags nesnesinden) tüm bilgileri kopyalar.
   void copyFrom(GameFlags source) {
     chosenLord = source.chosenLord;
     phase = source.phase;

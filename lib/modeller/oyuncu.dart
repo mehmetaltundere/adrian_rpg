@@ -1,3 +1,4 @@
+/// Oyuncunun (ana karakterin) bilgilerini, yeteneklerini ve durumunu tutan sınıf.
 class Player {
   String name;
   String avatarPath;
@@ -16,6 +17,8 @@ class Player {
         sadakat = 0, zalimlik = 0, acimasizlik = 0, hirs = 0,
         politik = 0, ikna = 0, kaos = 0;
 
+  /// Karakterin statlarına (yeteneklerine) gelen değişiklikleri uygular.
+  /// Not: 20 yaşından sonra ana özellikler sabitlenir, sadece altın vb. değişebilir.
   void applyStats(Map<String, int> effects) {
     effects.forEach((stat, val) {
       if (age >= 20) {
@@ -46,6 +49,7 @@ class Player {
 
   String? overrideRutbe;
 
+  /// Yaşa bağlı olarak karakterin genç, yetişkin veya yaşlı portresini (avatarını) verir.
   String get ageAdjustedAvatarPath {
     if (age < 20) return avatarPath;
     
@@ -63,6 +67,7 @@ class Player {
     }
   }
 
+  /// Karakterin yetenek puanlarının toplamına göre rütbesini hesaplar ve döndürür.
   String get rutbe {
     if (overrideRutbe != null) return overrideRutbe!;
     final t = _total;
@@ -82,6 +87,7 @@ class Player {
       vahset + liderlik + sadakat + zalimlik + acimasizlik + hirs +
       politik + ikna + kaos;
 
+  /// Tüm statları ekranda göstermek için Türkçe isimleriyle bir harita (map) olarak verir.
   Map<String, int> get statMap => {
     'Güç': guc, 'Yiğitlik': yigitlik, 'Kurnazlık': kurnazlik,
     'Dayanıklılık': dayaniklilik, 'Onur': onur, 'Vahşet': vahset,
@@ -98,6 +104,7 @@ class Player {
     'politik': politik, 'ikna': ikna, 'kaos': kaos,
   };
 
+  /// En yüksek değere sahip 2 yeteneğin (stat) adını bulur.
   // En yüksek 2 stat key'ini döndürür
   List<String> get topTwoStatKeys {
     final sorted = rawStats.entries.toList()
@@ -126,6 +133,7 @@ class Player {
         'overrideRutbe': overrideRutbe,
       };
 
+  /// JSON verisinden Player (Oyuncu) nesnesi oluşturur (Oyunu yüklerken kullanılır).
   factory Player.fromJson(Map<String, dynamic> json) {
     final p = Player();
     p.name = json['name'] ?? 'Sör Adrian';

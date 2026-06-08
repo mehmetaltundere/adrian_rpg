@@ -389,7 +389,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                               _timeMultiplier = 2;
                             } else if (_timeMultiplier == 2) {
                               _timeMultiplier = 5;
-                            } else {
+                            }else {
                               _timeMultiplier = 1;
                             }
                           });
@@ -503,7 +503,7 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                       borderRadius: BorderRadius.circular(1),
                       child: LinearProgressIndicator(
                         value: ratio, minHeight: 4,
-                        backgroundColor: const Color(0xFF1A1208),
+                        backgroundColor: Colors.black.withValues(alpha: 0.8),
                         valueColor: const AlwaysStoppedAnimation<Color>(_gold),
                       ),
                     ),
@@ -585,7 +585,43 @@ class _GameScreenState extends ConsumerState<GameScreen> with TickerProviderStat
                   ),
                 ],
                 const SizedBox(height: 2),
-                Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Yaş: ${_game.currentYear - _game.birthYear}', style: GoogleFonts.cinzel(color: _goldBr, fontSize: 10, fontWeight: FontWeight.bold)),
+                    GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _game.flags.isDead = true;
+                        });
+                        Navigator.pushReplacement(
+                          context,
+                          PageRouteBuilder(
+                            pageBuilder: (_, __, ___) => GameOverScreen(game: _game),
+                            transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child),
+                            transitionDuration: const Duration(milliseconds: 1500),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF3A1212),
+                          border: Border.all(color: const Color(0xFFCC4444), width: 1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.heart_broken, color: Color(0xFFCC4444), size: 10),
+                            const SizedBox(width: 4),
+                            Text('ÖLÜM HİLESİ', style: GoogleFonts.cinzel(color: const Color(0xFFCC4444), fontSize: 7, fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 if (_game.flags.phase != GamePhase.prefinale) ...[
                   const SizedBox(height: 3),
                   Row(children: [

@@ -1,4 +1,5 @@
-/// Engine katmanı şartları — WorldEngine durumuna göre event havuzunu filtreler.
+/// [WorldConditions] sınıfı, bir olayın (event) oyuncunun karşısına çıkması için 
+/// dünyada olması gereken şartları (örn: bir lordun savaşta olması) belirler.
 class WorldConditions {
   final String? factionAtWar;     // Bu lord savaştaysa olay gelir
   final String? factionNotAtWar;  // Bu lord savaşta değilse olay gelir

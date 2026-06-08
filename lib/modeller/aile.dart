@@ -1,3 +1,4 @@
+/// Karakterin eşini temsil eden sınıf. Sadakat, zeka, hırs gibi istatistikleri ve genel karakter türünü tutar.
 class Wife {
   String id;
   String isim;
@@ -58,6 +59,7 @@ class Wife {
       );
 }
 
+/// Karakterin çocuğunu temsil eden sınıf. Çocuğun doğum yılı, yaşam durumu ve yeteneklerini barındırır.
 class Child {
   String id;
   String isim;

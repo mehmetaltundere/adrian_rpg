@@ -1,5 +1,9 @@
 import 'dart:ui';
 
+/// [LordFaction] enum'u oyundaki 7 ana lordu ve hanedanlığı temsil eder.
+/// Extension (LordFactionX) sayesinde bu lordların mottoları, hikayeleri (lore), 
+/// renkleri, komşuları ve ölümlerindeki özel metinler gibi tüm statik veriler 
+/// nesne yönelimli programlama (OOP) mantığıyla tek bir merkezden yönetilir.
 enum LordFaction {
   musakkaan,
   kizilSafakUgur,

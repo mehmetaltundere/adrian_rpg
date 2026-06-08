@@ -2,6 +2,8 @@ import '../modeller/oyuncu.dart';
 import '../modeller/oyun_bayraklari.dart';
 import '../modeller/aile.dart';
 
+/// [LegacyService] (Miras/Kalıtım Servisi) sınıfı, oyundaki kalıtım hesaplamalarını yapar.
+/// Oyuncunun bıraktığı miras puanını (Score) ve çocukların genetik statlarını hesaplar.
 class LegacyService {
   /// Bir çocuğun statlarını hesaplar (Miras Sistemi)
   /// child.stat = mother.stat * 0.4 + player.stat * 0.35 + random(25%)
